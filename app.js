@@ -63,7 +63,9 @@ import {
 import {
   setupGoogleCalendarExport
 } from "./js/google-calendar-export.js";
-
+import {
+  setupCalendarFiles
+} from "./js/calendar-files.js";
 // Elements
 
 let weatherForecast = [];
@@ -2159,3 +2161,4 @@ googleDisconnectButton.addEventListener("click", () => {
 setupGoogleAuth();
 setupGoogleCalendarImport();
 setupGoogleCalendarExport();
+setupCalendarFiles();
