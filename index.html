@@ -32,18 +32,157 @@ Assignment: Midterm2 project
       <p>Your academic planner is ready.</p>
 
     
-<button id="test-button" type="button">
-  Add Demo Data
-</button>
-
-<button id="reset-button" type="button">
-  Reset Demo Data
-</button>
 
 <p id="data-summary" aria-live="polite"></p>
 
+<h3>Task Validation Test</h3>
 
-      <p id="status-message" aria-live="polite"></p>
+<form id="task-test-form" novalidate>
+  <div class="form-field">
+    <label for="task-title">Task Title</label>
+    <input
+      id="task-title"
+      name="title"
+      type="text"
+      aria-describedby="task-title-error"
+    >
+    <small id="task-title-error"
+           class="field-error"
+           data-error-for="title"></small>
+  </div>
+
+  <div class="form-field">
+    <label for="task-priority">Priority</label>
+    <select
+      id="task-priority"
+      name="priority"
+      aria-describedby="task-priority-error"
+    >
+      <option value="">Select priority</option>
+      <option value="1">Urgent</option>
+      <option value="2">High</option>
+      <option value="3">Medium</option>
+      <option value="4">Low</option>
+    </select>
+    <small id="task-priority-error"
+           class="field-error"
+           data-error-for="priority"></small>
+  </div>
+
+  <div class="form-field">
+    <label for="task-deadline">Deadline</label>
+    <input
+      id="task-deadline"
+      name="deadline"
+      type="datetime-local"
+      aria-describedby="task-deadline-error"
+    >
+    <small id="task-deadline-error"
+           class="field-error"
+           data-error-for="deadline"></small>
+  </div>
+
+  <div class="form-field">
+    <label for="task-duration">Duration (minutes)</label>
+    <input
+      id="task-duration"
+      name="estimatedMinutes"
+      type="number"
+      min="1"
+      step="1"
+      aria-describedby="task-duration-error"
+    >
+    <small id="task-duration-error"
+           class="field-error"
+           data-error-for="estimatedMinutes"></small>
+  </div>
+
+  <button type="submit">Validate Task</button>
+</form>
+
+<h3>Event Validation Test</h3>
+
+<form id="event-test-form" novalidate>
+  <div class="form-field">
+    <label for="event-title">Event Title</label>
+    <input
+      id="event-title"
+      name="title"
+      type="text"
+      aria-describedby="event-title-error"
+    >
+    <small id="event-title-error"
+           class="field-error"
+           data-error-for="title"></small>
+  </div>
+
+  <div class="form-field">
+    <label for="event-type">Event Type</label>
+    <select
+      id="event-type"
+      name="type"
+      aria-describedby="event-type-error"
+    >
+      <option value="">Select type</option>
+      <option value="fixed">Fixed</option>
+      <option value="flexible">Flexible</option>
+    </select>
+    <small id="event-type-error"
+           class="field-error"
+           data-error-for="type"></small>
+  </div>
+
+  <div class="form-field">
+    <label for="event-start">Start</label>
+    <input
+      id="event-start"
+      name="start"
+      type="datetime-local"
+      aria-describedby="event-start-error"
+    >
+    <small id="event-start-error"
+           class="field-error"
+           data-error-for="start"></small>
+  </div>
+
+  <div class="form-field">
+    <label for="event-end">End</label>
+    <input
+      id="event-end"
+      name="end"
+      type="datetime-local"
+      aria-describedby="event-end-error"
+    >
+    <small id="event-end-error"
+           class="field-error"
+           data-error-for="end"></small>
+  </div>
+
+  <div class="form-field">
+    <label for="event-priority">
+      Priority (Flexible events only)
+    </label>
+    <select
+      id="event-priority"
+      name="priority"
+      aria-describedby="event-priority-error"
+    >
+      <option value="">Select priority</option>
+      <option value="1">Urgent</option>
+      <option value="2">High</option>
+      <option value="3">Medium</option>
+      <option value="4">Low</option>
+    </select>
+    <small id="event-priority-error"
+           class="field-error"
+           data-error-for="priority"></small>
+  </div>
+
+  <button type="submit">Validate Event</button>
+</form>
+
+<p id="status-message" aria-live="polite"></p>
+
     </section>
   </main>
 

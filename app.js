@@ -1,24 +1,25 @@
 
-import {
-  EVENT_TYPES,
-  PRIORITIES,
-  createEvent,
-  createTask
-} from "./js/data.js";
 
 import {
   getState,
-  updateState,
-  resetState,
   subscribe
 } from "./js/state.js";
 
+import {
+  validateTaskInput,
+  validateEventInput
+} from "./js/validation.js";
 
-const testButton = document.querySelector("#test-button");
+
+
 const statusMessage = document.querySelector("#status-message");
-
-const resetButton = document.querySelector("#reset-button");
 const dataSummary = document.querySelector("#data-summary");
+
+
+const taskForm = document.querySelector("#task-test-form");
+
+const eventForm = document.querySelector("#event-test-form");
+
 
 function renderSummary() {
   const data = getState();
@@ -33,45 +34,71 @@ subscribe(renderSummary);
 renderSummary();
 
 
+function showErrors(form, errors) {
+  const errorElements = form.querySelectorAll(
+    "[data-error-for]"
+  );
 
-testButton.addEventListener("click", () => {
-  const saved = updateState((data) => {
-    const event = createEvent({
-      title: "Demo: Computer Networks",
-      type: EVENT_TYPES.FIXED,
-      start: "2026-11-25T09:30",
-      end: "2026-11-25T11:20"
-    });
+  errorElements.forEach((element) => {
+    const fieldName = element.dataset.errorFor;
 
-    const task = createTask({
-      title: "Demo: Statistics Quiz",
-      priority: PRIORITIES.HIGH,
-      deadline: "2026-11-28T18:00",
-      estimatedMinutes: 120
-    });
+    const message = errors[fieldName] ?? "";
 
-    data.events.push(event);
-    data.tasks.push(task);
+    element.textContent = message;
+
+    const input = form.elements.namedItem(fieldName);
+
+    if (input) {
+      input.setAttribute(
+        "aria-invalid",
+        message ? "true" : "false"
+      );
+    }
   });
+}
 
-  statusMessage.textContent = saved
-    ? "Demo data saved successfully!"
-    : "Data added, but browser storage failed.";
+
+taskForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const formData = new FormData(taskForm);
+
+  const input = Object.fromEntries(formData.entries());
+
+  const result = validateTaskInput(input);
+
+  showErrors(taskForm, result.errors);
+
+  if (result.isValid) {
+    statusMessage.textContent =
+      "Task data is valid! Not saved yet.";
+
+    console.log("Validated task:", result.data);
+  } else {
+    statusMessage.textContent =
+      "Please correct the task form errors.";
+  }
 });
 
 
-resetButton.addEventListener("click", () => {
-  const confirmed = window.confirm(
-    "Delete all local demo data?"
-  );
+eventForm.addEventListener("submit", (event) => {
+  event.preventDefault();
 
-  if (!confirmed) {
-    return;
+  const formData = new FormData(eventForm);
+
+  const input = Object.fromEntries(formData.entries());
+
+  const result = validateEventInput(input);
+
+  showErrors(eventForm, result.errors);
+
+  if (result.isValid) {
+    statusMessage.textContent =
+      "Event data is valid! Not saved yet.";
+
+    console.log("Validated event:", result.data);
+  } else {
+    statusMessage.textContent =
+      "Please correct the event form errors.";
   }
-
-  const saved = resetState();
-
-  statusMessage.textContent = saved
-    ? "Demo data reset successfully!"
-    : "Data reset, but browser storage failed.";
 });
