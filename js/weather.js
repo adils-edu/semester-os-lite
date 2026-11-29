@@ -1,3 +1,10 @@
+/*
+Student Names: Nuraiym Mukhambetova, Adil Seisagatov
+Student IDs: 240116068, 240116058
+Course: PED 379 — Web Programming
+Section: 05P
+Assignment: Midterm 2 Project
+*/
 
 const WEATHER_CODES = {
   0: "Clear sky",
@@ -76,7 +83,28 @@ export async function fetchWeather(city) {
 
   const data = await response.json();
 
-  if (!data.daily?.time) {
+  const daily = data?.daily;
+  const fields = [
+    daily?.time,
+    daily?.weather_code,
+    daily?.temperature_2m_max,
+    daily?.temperature_2m_min
+  ];
+
+  if (
+    fields.some(values => !Array.isArray(values) || values.length === 0) ||
+    fields.some(values => values.length !== daily.time.length) ||
+    daily.time.some(date =>
+      typeof date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) ||
+      new Date(date).toISOString().slice(0, 10) !== date
+    ) ||
+    daily.weather_code.some(code => !Number.isInteger(code) || code < 0) ||
+    daily.temperature_2m_max.some(value => typeof value !== "number" || !Number.isFinite(value)) ||
+    daily.temperature_2m_min.some(value => typeof value !== "number" || !Number.isFinite(value)) ||
+    daily.temperature_2m_max.some((max, index) => max < daily.temperature_2m_min[index])
+  ) {
     throw new Error("Invalid weather response.");
   }
 
