@@ -18,15 +18,14 @@ export function getState() {
 
 
 function commit(nextState) {
+  if (!saveData(nextState)) return false;
   state = nextState;
-
-  const saved = saveData(state);
 
   subscribers.forEach((callback) => {
     callback(getState());
   });
 
-  return saved;
+  return true;
 }
 
 

@@ -1,65 +1,42 @@
 // id 240116068, 240116058
 // Nuraiym Mukhambetova, Adil Seisagatov
 //storage data adding
-import {
-  createInitialData,
-  DEFAULT_SETTINGS
-} from "./data.js";
+import { createInitialData } from "./data.js";
+import { normalizeBackup } from "./backup-schema.js";
 
 const STORAGE_KEY = "semester-os-lite:data:v1";
+let recoveryPending = false;
 
 export function saveData(data) {
   try {
-    const json = JSON.stringify(data);
-
-    localStorage.setItem(STORAGE_KEY, json);
-
+    if (recoveryPending) {
+      const original = localStorage.getItem(STORAGE_KEY);
+      if (original !== null) {
+        localStorage.setItem(`${STORAGE_KEY}:recovery:${Date.now()}`, original);
+      }
+      recoveryPending = false;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     return true;
   } catch (error) {
     console.error("Failed to save data:", error);
-
     return false;
   }
 }
 
-
 export function loadData() {
   try {
     const savedJson = localStorage.getItem(STORAGE_KEY);
+    if (savedJson === null) return createInitialData();
 
-    if (savedJson === null) {
-      return createInitialData();
-    }
-
-    const data = JSON.parse(savedJson);
-
-    if (
-      !data ||
-      typeof data !== "object" ||
-      Array.isArray(data) ||
-      data.schemaVersion !== 1 ||
-      !Array.isArray(data.events) ||
-      !Array.isArray(data.tasks) ||
-      !Array.isArray(data.scheduleBlocks) ||
-      !data.settings ||
-      typeof data.settings !== "object" ||
-      Array.isArray(data.settings)
-    ) {
-      throw new Error("Invalid saved data structure");
-    }
-
-    return {
-      ...data,
-
-      settings: {
-        ...DEFAULT_SETTINGS,
-        ...data.settings
-      }
-    };
+    const original = JSON.parse(savedJson);
+    const data = normalizeBackup(original, { legacy: true });
+    if (!data) throw new Error("Invalid saved data structure");
+    recoveryPending = data.scheduleBlocks.length !== original.scheduleBlocks.length;
+    return data;
   } catch (error) {
+    recoveryPending = true;
     console.error("Failed to load data:", error);
-
     return createInitialData();
   }
 }
-

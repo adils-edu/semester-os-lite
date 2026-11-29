@@ -8,6 +8,12 @@ let accessToken = null;
 let accessExpiresAt = 0;
 let writeAccessToken = null;
 let writeExpiresAt = 0;
+let writeRequest = null;
+let session = 0;
+
+function grantsScope(response, scope) {
+  return typeof response.scope === "string" && response.scope.split(/\s+/).includes(scope);
+}
 
 export function initializeGoogleAuth() {
   if (!window.google?.accounts?.oauth2) {
@@ -28,42 +34,65 @@ export function connectGoogleCalendar() {
       return;
     }
 
+    const requestSession = ++session;
     tokenClient.callback = response => {
       if (response.error || !response.access_token) {
         reject(new Error(response.error || "Google authorization failed."));
         return;
       }
 
+      if (requestSession !== session || !grantsScope(response, SCOPES)) {
+        reject(new Error("Google Calendar read permission was not granted or the request was cancelled."));
+        return;
+      }
       accessToken = response.access_token;
 
-    accessExpiresAt = Date.now() + Number(response.expires_in || 3600) * 1000;
-
-    resolve(response);
+      accessExpiresAt = Date.now() + Number(response.expires_in || 3600) * 1000;
+      writeAccessToken = null;
+      writeExpiresAt = 0;
+      resolve(response);
     };
 
     tokenClient.error_callback = error => {
       reject(new Error(error.message || error.type || "Google authorization failed."));
     };
 
-    tokenClient.requestAccessToken({
-  prompt: ""
-});
+    tokenClient.requestAccessToken({ prompt: "" });
   });
 }
 
-export function disconnectGoogleCalendar() {
-  if (accessToken && window.google?.accounts?.oauth2) {
+export function disconnectGoogleCalendar({ revoke = true } = {}) {
+  session++;
+  if (revoke && accessToken && window.google?.accounts?.oauth2) {
     window.google.accounts.oauth2.revoke(accessToken, () => {});
   }
 
-  if (writeAccessToken && window.google?.accounts?.oauth2) {
+  if (revoke && writeAccessToken && window.google?.accounts?.oauth2) {
     window.google.accounts.oauth2.revoke(writeAccessToken, () => {});
   }
 
   accessToken = null;
-accessExpiresAt = 0;
-writeAccessToken = null;
-writeExpiresAt = 0;
+  accessExpiresAt = 0;
+  writeAccessToken = null;
+  writeExpiresAt = 0;
+}
+
+export function invalidateGoogleToken(token, write = false) {
+  if (!token) return;
+  if (write) {
+    if (token !== writeAccessToken) return;
+    writeAccessToken = null;
+    writeExpiresAt = 0;
+  } else {
+    if (token !== accessToken) return;
+    session++;
+    accessToken = null;
+    accessExpiresAt = 0;
+    writeAccessToken = null;
+    writeExpiresAt = 0;
+    globalThis.document?.dispatchEvent(new Event("semester-google-disconnected"));
+  }
+  globalThis.document?.dispatchEvent(new Event("semester-google-expired"));
 }
 
 export function isGoogleConnected() {
@@ -80,7 +109,7 @@ export function getGoogleAccessToken() {
 
 export function getGoogleWriteAccessToken() {
   if (
-    writeAccessToken &&
+    isGoogleConnected() && writeAccessToken &&
     Date.now() < writeExpiresAt - 60000
   ) {
     return writeAccessToken;
@@ -108,10 +137,14 @@ export function requestGoogleWriteAccess() {
     );
   }
 
-  return new Promise((resolve, reject) => {
+  if (writeRequest) return writeRequest;
+
+  const requestSession = session;
+  const scope = "https://www.googleapis.com/auth/calendar.events";
+  writeRequest = new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
-      scope: "https://www.googleapis.com/auth/calendar.events",
+      scope,
       callback: response => {
         if (response.error || !response.access_token) {
           reject(new Error(
@@ -120,6 +153,10 @@ export function requestGoogleWriteAccess() {
           return;
         }
 
+        if (requestSession !== session || !isGoogleConnected() || !grantsScope(response, scope)) {
+          reject(new Error("Google Calendar write permission was not granted or the session expired."));
+          return;
+        }
         writeAccessToken = response.access_token;
         writeExpiresAt =
           Date.now() + Number(response.expires_in || 3600) * 1000;
@@ -133,8 +170,10 @@ export function requestGoogleWriteAccess() {
       }
     });
 
-    client.requestAccessToken({
-      prompt: ""
-    });
+    client.requestAccessToken({ prompt: "" });
+  }).finally(() => {
+    writeRequest = null;
   });
+
+  return writeRequest;
 }

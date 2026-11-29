@@ -142,6 +142,11 @@ export function createIcs(rows) {
   return lines.map(foldIcs).join("\r\n") + "\r\n";
 }
 
+function validDate(value) {
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 function parseIcsDate(line) {
   if (!line) return null;
 
@@ -152,11 +157,8 @@ function parseIcsDate(line) {
   if (key.toUpperCase().includes("TZID=")) return null;
 
   if (/^\d{8}$/.test(value)) {
-    return {
-      value:
-        `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}T00:00`,
-      allDay: true
-    };
+    const date = `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
+    return validDate(date) ? { value: `${date}T00:00`, allDay: true } : null;
   }
 
   const match = value.match(
@@ -166,6 +168,8 @@ function parseIcsDate(line) {
   if (!match) return null;
 
   const [, y, m, d, h, min, second = "00", z] = match;
+
+  if (!validDate(`${y}-${m}-${d}`) || +h > 23 || +min > 59 || +second > 59) return null;
 
   const date = z
     ? new Date(`${y}-${m}-${d}T${h}:${min}:${second}Z`)
@@ -225,6 +229,7 @@ export function readIcs(text) {
       if (
         start &&
         end &&
+        start.allDay === end.allDay &&
         summary &&
         !unsupported &&
         end.value > start.value
@@ -376,13 +381,8 @@ function parseCsvDate(value) {
     /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
   );
 
-  if (match) {
-    return `${match[3]}-${pad(match[1])}-${pad(match[2])}`;
-  }
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
-
-  return null;
+  const date = match ? `${match[3]}-${pad(match[1])}-${pad(match[2])}` : text;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && validDate(date) ? date : null;
 }
 
 function parseCsvTime(value) {
@@ -435,7 +435,8 @@ export function readCsv(text) {
   for (const row of rows) {
     const title = get(row, "subject").trim();
     const from = parseCsvDate(get(row, "start date"));
-    const last = parseCsvDate(get(row, "end date")) || from;
+    const endDate = get(row, "end date").trim();
+    const last = endDate ? parseCsvDate(endDate) : from;
 
     const allDay = /^(true|yes|1)$/i.test(
       get(row, "all day event").trim()
