@@ -1833,3 +1833,35 @@ if (savedWeatherCity) {
   weatherCityInput.value = savedWeatherCity;
   loadWeather(savedWeatherCity);
 }
+
+
+const exportDataButton = document.querySelector(
+  "#export-data-button"
+);
+
+const importDataFile = document.querySelector(
+  "#import-data-file"
+);
+
+const backupStatus = document.querySelector(
+  "#backup-status"
+);
+
+exportDataButton.addEventListener("click", () => {
+  exportData();
+  backupStatus.textContent = "Backup downloaded.";
+});
+
+importDataFile.addEventListener("change", async event => {
+  const file = event.target.files[0];
+
+  const result = await importData(file);
+
+  backupStatus.textContent = result.message;
+
+  if (result.ok) {
+    window.location.reload();
+  }
+
+  importDataFile.value = "";
+});
