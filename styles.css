@@ -630,3 +630,132 @@ form button {
   display: none;
 }
 
+
+#google-import-panel {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #d8dce5;
+}
+
+.google-import-controls,
+.google-import-bulk,
+.google-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.google-import-controls label,
+.google-import-bulk label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 180px;
+}
+
+.google-import-controls input,
+.google-import-controls select,
+.google-import-bulk select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #b8bfca;
+  border-radius: 6px;
+  font: inherit;
+}
+
+#google-import-status {
+  margin: 16px 0;
+  color: #475467;
+}
+
+#google-import-preview {
+  margin-top: 24px;
+}
+
+#google-import-preview[hidden],
+#google-import-custom-dates[hidden] {
+  display: none;
+}
+
+.google-import-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.google-import-card {
+  padding: 16px;
+  margin: 12px 0;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.google-import-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.google-import-heading label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.google-import-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+}
+
+.google-import-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.google-import-fields input,
+.google-import-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #b8bfca;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.google-import-overlap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.google-import-warning {
+  color: #a34218;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.google-import-warning:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .google-import-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .google-import-actions button {
+    width: 100%;
+  }
+}

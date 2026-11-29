@@ -56,6 +56,10 @@ import {
   isGoogleConnected
 } from "./js/google-auth.js";
 
+import {
+  setupGoogleCalendarImport
+} from "./js/google-calendar-import.js";
+
 // Elements
 
 let weatherForecast = [];
@@ -2142,7 +2146,11 @@ googleConnectButton.addEventListener("click", async () => {
 googleDisconnectButton.addEventListener("click", () => {
   disconnectGoogleCalendar();
   renderGoogleAuthStatus();
+
+  document.dispatchEvent(
+    new Event("semester-google-disconnected")
+  );
 });
 
 setupGoogleAuth();
-
+setupGoogleCalendarImport();
