@@ -62,7 +62,4 @@ export function loadData() {
     return createInitialData();
   }
 }
-settings: {
-  ...DEFAULT_SETTINGS,
-  ...data.settings
-}
+
