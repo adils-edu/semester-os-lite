@@ -32,6 +32,101 @@ Assignment: Midterm2 project
 
   <main>
 
+<section id="calendar-files-section">
+  <h2>Calendar File Import / Export</h2>
+
+  <p>
+    Transfer calendar events using ICS or CSV files.
+  </p>
+
+  <div class="calendar-file-export">
+    <h3>Export Calendar</h3>
+
+    <div class="calendar-file-controls">
+      <label for="calendar-file-format">
+        File Format
+      </label>
+
+      <select id="calendar-file-format">
+        <option value="ics">ICS</option>
+        <option value="csv">CSV</option>
+      </select>
+
+      <label for="calendar-file-from">
+        From
+      </label>
+
+      <input
+        type="date"
+        id="calendar-file-from"
+      >
+
+      <label for="calendar-file-to">
+        To
+      </label>
+
+      <input
+        type="date"
+        id="calendar-file-to"
+      >
+    </div>
+
+    <button
+      type="button"
+      id="calendar-file-export"
+    >
+      Export Calendar
+    </button>
+  </div>
+
+  <div class="calendar-file-import">
+    <h3>Import Calendar</h3>
+
+    <label for="calendar-file-input">
+      Choose ICS or CSV File
+    </label>
+
+    <input
+      type="file"
+      id="calendar-file-input"
+      accept=".ics,.csv,text/calendar,text/csv"
+    >
+
+    <p id="calendar-file-status" role="status"></p>
+
+    <div id="calendar-file-preview" hidden>
+      <h3>Import Preview</h3>
+
+      <label class="calendar-file-select-all">
+        <input
+          type="checkbox"
+          id="calendar-file-select-all"
+          checked
+        >
+        Select All
+      </label>
+
+      <div id="calendar-file-preview-list"></div>
+
+      <div class="calendar-file-actions">
+        <button
+          type="button"
+          id="calendar-file-import"
+        >
+          Import Selected Events
+        </button>
+
+        <button
+          type="button"
+          id="calendar-file-cancel"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
     <section id="weekly-calendar-section">
       <div class="calendar-topbar">
         <h2>Weekly Calendar</h2>
