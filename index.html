@@ -317,6 +317,58 @@ Assignment: Midterm2 project
   <div id="event-list" aria-live="polite"></div>
 </section>
 
+
+<section aria-labelledby="occurrences-heading">
+  <h3 id="occurrences-heading">
+    Upcoming Recurring Events
+  </h3>
+
+  <div id="occurrence-list"></div>
+</section>
+
+
+<dialog id="occurrence-dialog">
+  <form method="dialog">
+    <h3>Recurring Event</h3>
+
+    <p>Apply changes to:</p>
+
+    <label>
+      <input
+        type="radio"
+        name="occurrence-scope"
+        value="single"
+        checked
+      >
+      This event
+    </label>
+
+    <label>
+      <input
+        type="radio"
+        name="occurrence-scope"
+        value="following"
+      >
+      This and following events
+    </label>
+
+    <label>
+      <input
+        type="radio"
+        name="occurrence-scope"
+        value="all"
+      >
+      All events
+    </label>
+
+    <div class="event-actions">
+      <button value="cancel">Cancel</button>
+      <button value="confirm">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+
 </form>
 
 <p id="status-message" aria-live="polite"></p>

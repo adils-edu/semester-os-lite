@@ -1,15 +1,10 @@
 
-
-import {
-  getState,
-  subscribe
-} from "./js/state.js";
+import { getState, subscribe } from "./js/state.js";
 
 import {
   validateTaskInput,
   validateEventInput
 } from "./js/validation.js";
-
 
 import {
   addTask,
@@ -18,81 +13,102 @@ import {
   addTaskProgress
 } from "./js/tasks.js";
 
-
 import {
   addEvent,
   editEvent,
-  deleteEvent
+  deleteEvent,
+  deleteOccurrence
 } from "./js/events.js";
-
 
 import {
   createRecurrenceRule,
   expandRecurringEvent
 } from "./js/recurrence.js";
 
-
+// =====================================================
+// ELEMENTS
+// =====================================================
 
 const statusMessage = document.querySelector("#status-message");
 const dataSummary = document.querySelector("#data-summary");
 
-
 const taskForm = document.querySelector("#task-test-form");
-
-
 const taskList = document.querySelector("#task-list");
-
-const taskSubmitButton = document.querySelector(
-  "#task-submit-button"
-);
-
-const cancelEditButton = document.querySelector(
-  "#cancel-edit-button"
-);
-
-let editingTaskId = null;
-
+const taskSubmitButton = document.querySelector("#task-submit-button");
+const cancelEditButton = document.querySelector("#cancel-edit-button");
 
 const eventForm = document.querySelector("#event-test-form");
-
-
 const eventList = document.querySelector("#event-list");
-
-const eventSubmitButton = document.querySelector(
-  "#event-submit-button"
-);
-
+const eventSubmitButton = document.querySelector("#event-submit-button");
 const cancelEventEditButton = document.querySelector(
   "#cancel-event-edit-button"
 );
 
+const eventTypeSelect = eventForm.elements.namedItem("type");
+const eventPrioritySelect = eventForm.elements.namedItem("priority");
+const eventPriorityField = eventPrioritySelect.closest(".form-field");
+
+const repeatSelect = document.querySelector("#event-repeat");
+const repeatOptions = document.querySelector("#recurrence-options");
+const repeatInterval = document.querySelector("#repeat-interval");
+const repeatUnit = document.querySelector("#repeat-unit");
+const repeatWeekdays = document.querySelector("#repeat-weekdays");
+const repeatEndType = document.querySelector("#repeat-end-type");
+const repeatUntilField = document.querySelector("#repeat-until-field");
+const repeatCountField = document.querySelector("#repeat-count-field");
+const repeatUntilInput = document.querySelector("#repeat-until");
+const repeatCountInput = document.querySelector("#repeat-count");
+const recurrenceError = document.querySelector("#recurrence-error");
+
+const occurrenceList = document.querySelector("#occurrence-list");
+const occurrenceDialog = document.querySelector("#occurrence-dialog");
+
+let editingTaskId = null;
 let editingEventId = null;
 
+// =====================================================
+// COMMON HELPERS
+// =====================================================
 
+function createActionButton(text, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  button.dataset.action = action;
+  return button;
+}
+
+function showErrors(form, errors) {
+  form.querySelectorAll("[data-error-for]").forEach(element => {
+    const fieldName = element.dataset.errorFor;
+    const message = errors[fieldName] ?? "";
+
+    element.textContent = message;
+
+    const input = form.elements.namedItem(fieldName);
+
+    if (input) {
+      input.setAttribute(
+        "aria-invalid",
+        message ? "true" : "false"
+      );
+    }
+  });
+}
 
 function renderSummary() {
   const data = getState();
 
   dataSummary.textContent =
-    `Events: ${data.events.length} | ` +
-    `Tasks: ${data.tasks.length}`;
+    `Events: ${data.events.length} | Tasks: ${data.tasks.length}`;
 }
 
 subscribe(renderSummary);
-
 renderSummary();
 
-
-function createActionButton(text, action) {
-  const button = document.createElement("button");
-
-  button.type = "button";
-  button.textContent = text;
-  button.dataset.action = action;
-
-  return button;
-}
-
+// =====================================================
+// TASK MANAGEMENT
+// =====================================================
 
 function renderTasks() {
   const tasks = [...getState().tasks];
@@ -102,19 +118,16 @@ function renderTasks() {
   if (tasks.length === 0) {
     const message = document.createElement("p");
     message.textContent = "No tasks yet.";
-
     taskList.append(message);
     return;
   }
 
-  tasks.sort((a, b) => {
-    return (
-      a.priority - b.priority ||
-      a.deadline.localeCompare(b.deadline)
-    );
-  });
+  tasks.sort((a, b) =>
+    a.priority - b.priority ||
+    a.deadline.localeCompare(b.deadline)
+  );
 
-  tasks.forEach((task) => {
+  for (const task of tasks) {
     const card = document.createElement("article");
     card.className = "task-card";
     card.dataset.taskId = task.id;
@@ -132,10 +145,8 @@ function renderTasks() {
 
     const progressText = document.createElement("p");
     progressText.textContent =
-      `${task.completedMinutes} / ` +
-      `${task.estimatedMinutes} minutes | ` +
-      `Remaining: ${remaining} | ` +
-      `Status: ${task.status}`;
+      `${task.completedMinutes} / ${task.estimatedMinutes} minutes | ` +
+      `Remaining: ${remaining} | Status: ${task.status}`;
 
     const progress = document.createElement("progress");
     progress.max = task.estimatedMinutes;
@@ -149,10 +160,7 @@ function renderTasks() {
     actions.className = "task-actions";
 
     const editButton = createActionButton("Edit", "edit");
-    const deleteButton = createActionButton(
-      "Delete",
-      "delete"
-    );
+    const deleteButton = createActionButton("Delete", "delete");
 
     const minutesLabel = document.createElement("label");
     minutesLabel.textContent = "Add minutes: ";
@@ -199,59 +207,30 @@ function renderTasks() {
     );
 
     taskList.append(card);
-  });
+  }
 }
-
 
 subscribe(renderTasks);
-
 renderTasks();
-
-
-function showErrors(form, errors) {
-  const errorElements = form.querySelectorAll(
-    "[data-error-for]"
-  );
-
-  errorElements.forEach((element) => {
-    const fieldName = element.dataset.errorFor;
-
-    const message = errors[fieldName] ?? "";
-
-    element.textContent = message;
-
-    const input = form.elements.namedItem(fieldName);
-
-    if (input) {
-      input.setAttribute(
-        "aria-invalid",
-        message ? "true" : "false"
-      );
-    }
-  });
-}
-
 
 function resetTaskEditor() {
   editingTaskId = null;
 
   taskForm.reset();
-
   showErrors(taskForm, {});
 
   taskSubmitButton.textContent = "Add Task";
   cancelEditButton.hidden = true;
 }
 
-
-taskForm.addEventListener("submit", (event) => {
+taskForm.addEventListener("submit", event => {
   event.preventDefault();
 
-  const formData = new FormData(taskForm);
-  const input = Object.fromEntries(formData.entries());
+  const input = Object.fromEntries(
+    new FormData(taskForm).entries()
+  );
 
   const validation = validateTaskInput(input);
-
   showErrors(taskForm, validation.errors);
 
   if (!validation.isValid) {
@@ -268,10 +247,8 @@ taskForm.addEventListener("submit", (event) => {
 
   if (!result.ok) {
     showErrors(taskForm, result.errors ?? {});
-
     statusMessage.textContent =
       result.message ?? "Please correct the task errors.";
-
     return;
   }
 
@@ -284,106 +261,23 @@ taskForm.addEventListener("submit", (event) => {
     : "Task changed, but browser storage failed.";
 });
 
-
 cancelEditButton.addEventListener("click", () => {
   resetTaskEditor();
-
   statusMessage.textContent = "Editing cancelled.";
 });
 
-
-
-eventForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-
-  const formData = new FormData(eventForm);
-  const input = Object.fromEntries(formData.entries());
-
-  const validation = validateEventInput(input);
-
-  showErrors(eventForm, validation.errors);
-
-  if (!validation.isValid) {
-    statusMessage.textContent =
-      "Please correct the event form errors.";
-    return;
-  }
-
-  const isEditing = editingEventId !== null;
-
-  let result = isEditing
-    ? editEvent(editingEventId, validation.data)
-    : addEvent(validation.data);
-
-  if (result.code === "conflict") {
-    const conflictNames = result.conflicts
-      .slice(0, 3)
-      .map((item) => item.title)
-      .join(", ");
-
-    const extra = result.conflicts.length > 3
-      ? " and other events"
-      : "";
-
-    const confirmed = window.confirm(
-      `Time conflict with: ${conflictNames}${extra}.\n` +
-      "Save this event anyway?"
-    );
-
-    if (!confirmed) {
-      statusMessage.textContent =
-        "Event not saved: time conflict.";
-      return;
-    }
-
-    result = isEditing
-      ? editEvent(editingEventId, validation.data, {
-          allowOverlap: true
-        })
-      : addEvent(validation.data, {
-          allowOverlap: true
-        });
-  }
-
-  if (!result.ok) {
-    showErrors(eventForm, result.errors ?? {});
-
-    statusMessage.textContent =
-      result.message ?? "Unable to save event.";
-
-    return;
-  }
-
-  resetEventEditor();
-
-  statusMessage.textContent = result.saved
-    ? isEditing
-      ? "Event updated successfully!"
-      : "Event added successfully!"
-    : "Event changed, but browser storage failed.";
-});
-
-
-taskList.addEventListener("click", (event) => {
-  const button = event.target.closest(
-    "button[data-action]"
-  );
-
-  if (!button) {
-    return;
-  }
+taskList.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
 
   const card = button.closest("[data-task-id]");
-
-  if (!card) {
-    return;
-  }
+  if (!card) return;
 
   const taskId = card.dataset.taskId;
   const action = button.dataset.action;
 
   const task = getState().tasks.find(
-    (item) => item.id === taskId
+    item => item.id === taskId
   );
 
   if (!task) {
@@ -391,7 +285,6 @@ taskList.addEventListener("click", (event) => {
     return;
   }
 
-  // Edit
   if (action === "edit") {
     editingTaskId = taskId;
 
@@ -417,21 +310,16 @@ taskList.addEventListener("click", (event) => {
       block: "start"
     });
 
-    statusMessage.textContent =
-      `Editing: ${task.title}`;
-
+    statusMessage.textContent = `Editing: ${task.title}`;
     return;
   }
 
-  // Delete
   if (action === "delete") {
     const confirmed = window.confirm(
       `Delete task "${task.title}"?`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     const result = deleteTask(taskId);
 
@@ -448,7 +336,6 @@ taskList.addEventListener("click", (event) => {
     return;
   }
 
-  // Progress
   if (action === "progress" || action === "complete") {
     const input = card.querySelector(".progress-input");
 
@@ -469,15 +356,9 @@ taskList.addEventListener("click", (event) => {
   }
 });
 
-
-const eventTypeSelect =
-  eventForm.elements.namedItem("type");
-
-const eventPrioritySelect =
-  eventForm.elements.namedItem("priority");
-
-const eventPriorityField =
-  eventPrioritySelect.closest(".form-field");
+// =====================================================
+// EVENT TYPE AND PRIORITY
+// =====================================================
 
 function syncEventPriority() {
   const isFlexible = eventTypeSelect.value === "flexible";
@@ -487,26 +368,174 @@ function syncEventPriority() {
 
   if (!isFlexible) {
     eventPrioritySelect.value = "";
-    eventPrioritySelect.setAttribute(
-      "aria-invalid",
-      "false"
-    );
+    eventPrioritySelect.setAttribute("aria-invalid", "false");
 
     const errorElement = eventForm.querySelector(
       '[data-error-for="priority"]'
     );
 
-    errorElement.textContent = "";
+    if (errorElement) errorElement.textContent = "";
   }
 }
 
-eventTypeSelect.addEventListener(
-  "change",
-  syncEventPriority
-);
-
+eventTypeSelect.addEventListener("change", syncEventPriority);
 syncEventPriority();
 
+// =====================================================
+// RECURRENCE FORM
+// =====================================================
+
+function updateRecurrenceFields() {
+  const repeat = repeatSelect.value;
+  const active = repeat !== "none";
+
+  repeatOptions.hidden = !active;
+
+  if (repeat !== "custom" && active) {
+    repeatUnit.value = repeat;
+    repeatInterval.value = "1";
+  }
+
+  repeatUnit.disabled = repeat !== "custom";
+  repeatInterval.disabled = repeat !== "custom";
+
+  repeatWeekdays.hidden =
+    !active || repeatUnit.value !== "weekly";
+
+  repeatUntilField.hidden =
+    !active || repeatEndType.value !== "until";
+
+  repeatCountField.hidden =
+    !active || repeatEndType.value !== "count";
+}
+
+repeatSelect.addEventListener(
+  "change",
+  updateRecurrenceFields
+);
+
+repeatUnit.addEventListener(
+  "change",
+  updateRecurrenceFields
+);
+
+repeatEndType.addEventListener(
+  "change",
+  updateRecurrenceFields
+);
+
+updateRecurrenceFields();
+
+function readRecurrenceRule() {
+  if (repeatSelect.value === "none") {
+    return null;
+  }
+
+  const frequency = repeatUnit.value;
+
+  let daysOfWeek = [
+    ...repeatWeekdays.querySelectorAll(
+      'input[type="checkbox"]:checked'
+    )
+  ].map(input => Number(input.value));
+
+  if (frequency === "weekly" && daysOfWeek.length === 0) {
+    const startValue =
+      eventForm.elements.namedItem("start").value;
+
+    if (startValue) {
+      const day = new Date(startValue).getDay();
+      daysOfWeek = [day || 7];
+    }
+  }
+
+  const endType = repeatEndType.value;
+
+  const rule = createRecurrenceRule({
+    frequency,
+    interval: Number(repeatInterval.value),
+    daysOfWeek,
+    endType,
+    until: endType === "until"
+      ? repeatUntilInput.value
+      : null,
+    count: endType === "count"
+      ? Number(repeatCountInput.value)
+      : null
+  });
+
+  const startDate =
+    eventForm.elements.namedItem("start").value.slice(0, 10);
+
+  if (
+    rule.endType === "until" &&
+    rule.until < startDate
+  ) {
+    throw new Error(
+      "Ending date cannot precede start date."
+    );
+  }
+
+  return rule;
+}
+
+function resetRecurrenceFields() {
+  repeatSelect.value = "none";
+  repeatUnit.value = "daily";
+  repeatInterval.value = "1";
+  repeatEndType.value = "never";
+
+  repeatUntilInput.value = "";
+  repeatCountInput.value = "10";
+
+  repeatWeekdays.querySelectorAll(
+    'input[type="checkbox"]'
+  ).forEach(input => {
+    input.checked = false;
+  });
+
+  recurrenceError.textContent = "";
+  updateRecurrenceFields();
+}
+
+function fillRecurrenceFields(rule) {
+  if (!rule) {
+    resetRecurrenceFields();
+    return;
+  }
+
+  const isStandard =
+    rule.interval === 1 &&
+    ["daily", "weekly", "monthly", "yearly"].includes(
+      rule.frequency
+    );
+
+  repeatSelect.value = isStandard
+    ? rule.frequency
+    : "custom";
+
+  repeatUnit.value = rule.frequency;
+  repeatInterval.value = String(rule.interval);
+
+  repeatWeekdays.querySelectorAll(
+    'input[type="checkbox"]'
+  ).forEach(checkbox => {
+    checkbox.checked = (rule.daysOfWeek ?? []).includes(
+      Number(checkbox.value)
+    );
+  });
+
+  repeatEndType.value = rule.endType;
+  repeatUntilInput.value = rule.until ?? "";
+  repeatCountInput.value = String(rule.count ?? 10);
+
+  updateRecurrenceFields();
+  recurrenceError.textContent = "";
+}
+
+// =====================================================
+// EVENT LIST
+// =====================================================
 
 function renderEvents() {
   const events = [...getState().events];
@@ -516,7 +545,6 @@ function renderEvents() {
   if (events.length === 0) {
     const message = document.createElement("p");
     message.textContent = "No events yet.";
-
     eventList.append(message);
     return;
   }
@@ -525,9 +553,8 @@ function renderEvents() {
     a.start.localeCompare(b.start)
   );
 
-  events.forEach((event) => {
+  for (const event of events) {
     const card = document.createElement("article");
-
     card.className = "event-card";
     card.dataset.eventId = event.id;
 
@@ -535,35 +562,28 @@ function renderEvents() {
     title.textContent = event.title;
 
     const type = document.createElement("p");
-
     type.textContent = event.type === "fixed"
       ? "Type: Fixed"
       : `Type: Flexible | Priority: ${event.priority}`;
 
     const time = document.createElement("p");
-
     time.textContent =
       `Start: ${event.start.replace("T", " ")} | ` +
       `End: ${event.end.replace("T", " ")}`;
 
-    const actions = document.createElement("div");
-    actions.className = "event-actions";
-
-    const editButton = createActionButton(
-      "Edit",
-      "edit"
-    );
-
-    const deleteButton = createActionButton(
-      "Delete",
-      "delete"
-    );
-
-    actions.append(editButton, deleteButton);
-
     card.append(title, type, time);
 
-    const hasConflict = events.some((other) => {
+    if (event.recurrence) {
+      const repeatInfo = document.createElement("p");
+
+      repeatInfo.textContent =
+        `Repeats: ${event.recurrence.frequency}, ` +
+        `every ${event.recurrence.interval}`;
+
+      card.append(repeatInfo);
+    }
+
+    const hasConflict = events.some(other => {
       return (
         other.id !== event.id &&
         event.start < other.end &&
@@ -573,30 +593,37 @@ function renderEvents() {
 
     if (hasConflict) {
       const warning = document.createElement("p");
-
       warning.className = "event-warning";
       warning.textContent =
         "Warning: overlaps with another event.";
-
       card.append(warning);
     }
 
+    const actions = document.createElement("div");
+    actions.className = "event-actions";
+
+    actions.append(
+      createActionButton("Edit", "edit"),
+      createActionButton("Delete", "delete")
+    );
+
     card.append(actions);
     eventList.append(card);
-  });
+  }
 }
 
-
 subscribe(renderEvents);
-
 renderEvents();
 
+// =====================================================
+// EVENT FORM RESET
+// =====================================================
 
 function resetEventEditor() {
   editingEventId = null;
 
   eventForm.reset();
-
+  resetRecurrenceFields();
   showErrors(eventForm, {});
 
   eventSubmitButton.textContent = "Add Event";
@@ -605,34 +632,127 @@ function resetEventEditor() {
   syncEventPriority();
 }
 
-
 cancelEventEditButton.addEventListener("click", () => {
   resetEventEditor();
 
-  statusMessage.textContent = "Event editing cancelled.";
+  statusMessage.textContent =
+    "Event editing cancelled.";
 });
 
+// =====================================================
+// EVENT SUBMIT - RECURRENCE FIX
+// =====================================================
 
-eventList.addEventListener("click", (event) => {
+eventForm.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const input = Object.fromEntries(
+    new FormData(eventForm).entries()
+  );
+
+  try {
+    input.recurrence = readRecurrenceRule();
+    recurrenceError.textContent = "";
+  } catch (error) {
+    recurrenceError.textContent = error.message;
+
+    statusMessage.textContent =
+      "Please correct recurrence settings.";
+
+    return;
+  }
+
+  const validation = validateEventInput(input);
+  showErrors(eventForm, validation.errors);
+
+  if (!validation.isValid) {
+    statusMessage.textContent =
+      "Please correct the event form errors.";
+    return;
+  }
+
+  const isEditing = editingEventId !== null;
+
+  // IMPORTANT:
+  // Keep recurrence when passing validated data.
+  const eventData = {
+    ...validation.data,
+    recurrence: input.recurrence
+  };
+
+  let result = isEditing
+    ? editEvent(editingEventId, eventData)
+    : addEvent(eventData);
+
+  if (result.code === "conflict") {
+    const conflictNames = result.conflicts
+      .slice(0, 3)
+      .map(item => item.title)
+      .join(", ");
+
+    const extra = result.conflicts.length > 3
+      ? " and other events"
+      : "";
+
+    const confirmed = window.confirm(
+      `Time conflict with: ${conflictNames}${extra}.\n` +
+      "Save this event anyway?"
+    );
+
+    if (!confirmed) {
+      statusMessage.textContent =
+        "Event not saved: time conflict.";
+      return;
+    }
+
+    // IMPORTANT:
+    // Use eventData here too, not validation.data.
+    result = isEditing
+      ? editEvent(editingEventId, eventData, {
+          allowOverlap: true
+        })
+      : addEvent(eventData, {
+          allowOverlap: true
+        });
+  }
+
+  if (!result.ok) {
+    showErrors(eventForm, result.errors ?? {});
+
+    statusMessage.textContent =
+      result.message ?? "Unable to save event.";
+
+    return;
+  }
+
+  resetEventEditor();
+
+  statusMessage.textContent = result.saved
+    ? isEditing
+      ? "Event updated successfully!"
+      : "Event added successfully!"
+    : "Event changed, but browser storage failed.";
+});
+
+// =====================================================
+// EVENT EDIT / DELETE
+// =====================================================
+
+eventList.addEventListener("click", event => {
   const button = event.target.closest(
     "button[data-action]"
   );
 
-  if (!button) {
-    return;
-  }
+  if (!button) return;
 
   const card = button.closest("[data-event-id]");
-
-  if (!card) {
-    return;
-  }
+  if (!card) return;
 
   const eventId = card.dataset.eventId;
   const action = button.dataset.action;
 
   const currentEvent = getState().events.find(
-    (item) => item.id === eventId
+    item => item.id === eventId
   );
 
   if (!currentEvent) {
@@ -640,7 +760,6 @@ eventList.addEventListener("click", (event) => {
     return;
   }
 
-  // Edit
   if (action === "edit") {
     editingEventId = eventId;
 
@@ -663,6 +782,9 @@ eventList.addEventListener("click", (event) => {
         String(currentEvent.priority);
     }
 
+    // Restore the saved recurrence settings.
+    fillRecurrenceFields(currentEvent.recurrence);
+
     showErrors(eventForm, {});
 
     eventSubmitButton.textContent = "Save Changes";
@@ -679,15 +801,12 @@ eventList.addEventListener("click", (event) => {
     return;
   }
 
-  // Delete
   if (action === "delete") {
     const confirmed = window.confirm(
       `Delete event "${currentEvent.title}"?`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     const result = deleteEvent(eventId);
 
@@ -703,4 +822,162 @@ eventList.addEventListener("click", (event) => {
   }
 });
 
+// =====================================================
+// UPCOMING RECURRING EVENTS
+// =====================================================
 
+function localDateOnly(date) {
+  const pad = value => String(value).padStart(2, "0");
+
+  return (
+    `${date.getFullYear()}-` +
+    `${pad(date.getMonth() + 1)}-` +
+    `${pad(date.getDate())}`
+  );
+}
+
+function renderOccurrences() {
+  if (!occurrenceList) return;
+
+  occurrenceList.replaceChildren();
+
+  const today = new Date();
+  const lastDay = new Date(today);
+
+  lastDay.setDate(lastDay.getDate() + 13);
+
+  const from = localDateOnly(today);
+  const to = localDateOnly(lastDay);
+
+  const occurrences = getState().events
+    .filter(event => event.recurrence)
+    .flatMap(event =>
+      expandRecurringEvent(event, from, to)
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
+
+  if (occurrences.length === 0) {
+    const message = document.createElement("p");
+    message.textContent =
+      "No recurring events in the next 14 days.";
+
+    occurrenceList.append(message);
+    return;
+  }
+
+  for (const occurrence of occurrences) {
+    const card = document.createElement("article");
+    card.className = "event-card";
+
+    card.dataset.seriesId = occurrence.seriesId;
+    card.dataset.originalStart = occurrence.originalStart;
+
+    const title = document.createElement("h4");
+    title.textContent = occurrence.title;
+
+    const time = document.createElement("p");
+    time.textContent =
+      `${occurrence.start.replace("T", " ")} — ` +
+      `${occurrence.end.replace("T", " ")}`;
+
+    const actions = document.createElement("div");
+    actions.className = "event-actions";
+
+    const editButton = createActionButton(
+      "Edit Occurrence (coming soon)",
+      "edit-occurrence"
+    );
+
+    // Editing a single occurrence is not implemented yet.
+    editButton.disabled = true;
+
+    const deleteButton = createActionButton(
+      "Delete Occurrence",
+      "delete-occurrence"
+    );
+
+    actions.append(editButton, deleteButton);
+
+    card.append(title, time, actions);
+    occurrenceList.append(card);
+  }
+}
+
+subscribe(renderOccurrences);
+renderOccurrences();
+
+// =====================================================
+// OCCURRENCE ACTIONS
+// =====================================================
+
+function askOccurrenceScope() {
+  return new Promise(resolve => {
+    if (!occurrenceDialog) {
+      resolve(null);
+      return;
+    }
+
+    const defaultScope = occurrenceDialog.querySelector(
+      'input[name="occurrence-scope"][value="single"]'
+    );
+
+    if (defaultScope) {
+      defaultScope.checked = true;
+    }
+
+    occurrenceDialog.addEventListener(
+      "close",
+      () => {
+        if (occurrenceDialog.returnValue !== "confirm") {
+          resolve(null);
+          return;
+        }
+
+        const selected = occurrenceDialog.querySelector(
+          'input[name="occurrence-scope"]:checked'
+        );
+
+        resolve(selected?.value ?? "single");
+      },
+      { once: true }
+    );
+
+    occurrenceDialog.showModal();
+  });
+}
+
+if (occurrenceList) {
+  occurrenceList.addEventListener("click", async event => {
+    const button = event.target.closest(
+      "button[data-action]"
+    );
+
+    if (!button || button.disabled) return;
+
+    const card = button.closest("[data-series-id]");
+    if (!card) return;
+
+    const seriesId = card.dataset.seriesId;
+    const originalStart = card.dataset.originalStart;
+
+    if (button.dataset.action === "delete-occurrence") {
+      const scope = await askOccurrenceScope();
+
+      if (!scope) return;
+
+      const result = deleteOccurrence(
+        seriesId,
+        originalStart,
+        scope
+      );
+
+      statusMessage.textContent = result.ok
+        ? result.saved
+          ? "Recurring event updated."
+          : "Event changed, but browser storage failed."
+        : result.message;
+
+      return;
+    }
+  });
+}

@@ -1,10 +1,69 @@
 
 export const RECURRENCE_FREQUENCIES = [
-  "daily",
-  "weekly",
-  "monthly",
-  "yearly"
+  "daily", "weekly", "monthly", "yearly"
 ];
+
+export function parseLocal(value) {
+  if (typeof value !== "string") return null;
+
+  const match = value.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+  );
+
+  if (!match) return null;
+
+  const [, y, m, d, h, min] = match.map(Number);
+  const date = new Date(y, m - 1, d, h, min);
+
+  if (
+    date.getFullYear() !== y ||
+    date.getMonth() !== m - 1 ||
+    date.getDate() !== d ||
+    date.getHours() !== h ||
+    date.getMinutes() !== min
+  ) return null;
+
+  return date;
+}
+
+export function formatLocal(date) {
+  const pad = value => String(value).padStart(2, "0");
+
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-` +
+    `${pad(date.getDate())}T${pad(date.getHours())}:` +
+    `${pad(date.getMinutes())}`
+  );
+}
+
+function dayNumber(date) {
+  return Math.floor(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate()
+    ) / 86400000
+  );
+}
+
+function weekday(date) {
+  return date.getDay() || 7;
+}
+
+function addDays(date, days) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function dateOnly(value) {
+  return value.slice(0, 10);
+}
+
+function validDateOnly(value) {
+  const date = parseLocal(`${value}T12:00`);
+  return date !== null;
+}
 
 export function createRecurrenceRule({
   frequency,
@@ -18,8 +77,12 @@ export function createRecurrenceRule({
     throw new Error("Invalid recurrence frequency.");
   }
 
-  if (!Number.isSafeInteger(interval) || interval < 1) {
-    throw new Error("Interval must be a positive integer.");
+  if (
+    !Number.isSafeInteger(interval) ||
+    interval < 1 ||
+    interval > 999
+  ) {
+    throw new Error("Interval must be between 1 and 999.");
   }
 
   if (
@@ -31,23 +94,20 @@ export function createRecurrenceRule({
     throw new Error("Invalid weekdays.");
   }
 
-  if (
-    frequency === "weekly" &&
-    daysOfWeek.length === 0
-  ) {
+  if (frequency === "weekly" && daysOfWeek.length === 0) {
     throw new Error("Select at least one weekday.");
   }
 
   if (!["never", "until", "count"].includes(endType)) {
-    throw new Error("Invalid recurrence ending.");
+    throw new Error("Invalid ending type.");
   }
 
   if (
     endType === "until" &&
-    (typeof until !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(until))
+    (!/^\d{4}-\d{2}-\d{2}$/.test(until ?? "") ||
+      !validDateOnly(until))
   ) {
-    throw new Error("Select an ending date.");
+    throw new Error("Enter a valid ending date.");
   }
 
   if (
@@ -67,102 +127,42 @@ export function createRecurrenceRule({
   };
 }
 
+function matches(date, start, rule) {
+  const days = dayNumber(date) - dayNumber(start);
 
-function parseDate(dateText) {
-  const [year, month, day] = dateText
-    .split("-")
-    .map(Number);
-
-  return new Date(year, month - 1, day);
-}
-
-function formatDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function addDays(date, amount) {
-  const result = new Date(date);
-  result.setDate(result.getDate() + amount);
-  return result;
-}
-
-function dayNumber(date) {
-  return Math.floor(Date.UTC(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate()
-  ) / 86400000);
-}
-
-function weekday(date) {
-  return date.getDay() === 0 ? 7 : date.getDay();
-}
-
-
-function matchesRecurrence(date, startDate, rule) {
-  const daysBetween =
-    dayNumber(date) - dayNumber(startDate);
-
-  if (daysBetween < 0) {
-    return false;
-  }
+  if (days < 0) return false;
 
   if (rule.frequency === "daily") {
-    return daysBetween % rule.interval === 0;
+    return days % rule.interval === 0;
   }
 
   if (rule.frequency === "weekly") {
-    const startWeek =
-      dayNumber(startDate) - (weekday(startDate) - 1);
-
-    const currentWeek =
-      dayNumber(date) - (weekday(date) - 1);
-
-    const weeksBetween =
-      (currentWeek - startWeek) / 7;
+    const startWeek = dayNumber(start) - weekday(start) + 1;
+    const currentWeek = dayNumber(date) - weekday(date) + 1;
 
     return (
-      weeksBetween % rule.interval === 0 &&
+      ((currentWeek - startWeek) / 7) % rule.interval === 0 &&
       rule.daysOfWeek.includes(weekday(date))
     );
   }
 
-  const monthsBetween =
-    (date.getFullYear() - startDate.getFullYear()) * 12 +
-    date.getMonth() - startDate.getMonth();
+  const months =
+    (date.getFullYear() - start.getFullYear()) * 12 +
+    date.getMonth() - start.getMonth();
 
   if (rule.frequency === "monthly") {
     return (
-      monthsBetween % rule.interval === 0 &&
-      date.getDate() === startDate.getDate()
+      months % rule.interval === 0 &&
+      date.getDate() === start.getDate()
     );
   }
 
-  if (rule.frequency === "yearly") {
-    const yearsBetween =
-      date.getFullYear() - startDate.getFullYear();
+  const years = date.getFullYear() - start.getFullYear();
 
-    return (
-      yearsBetween % rule.interval === 0 &&
-      date.getMonth() === startDate.getMonth() &&
-      date.getDate() === startDate.getDate()
-    );
-  }
-
-  return false;
-}
-
-
-
-function formatLocalDateTime(date) {
   return (
-    formatDate(date) + "T" +
-    String(date.getHours()).padStart(2, "0") + ":" +
-    String(date.getMinutes()).padStart(2, "0")
+    years % rule.interval === 0 &&
+    date.getMonth() === start.getMonth() &&
+    date.getDate() === start.getDate()
   );
 }
 
@@ -171,121 +171,124 @@ export function expandRecurringEvent(
   rangeStart,
   rangeEnd
 ) {
-  if (!event.recurrence) {
+  if (!event.recurrence) return [];
+
+  const first = parseLocal(event.start);
+  const last = parseLocal(event.end);
+  const rangeFrom = parseLocal(`${rangeStart}T00:00`);
+  const rangeTo = parseLocal(`${rangeEnd}T23:59`);
+
+  if (!first || !last || !rangeFrom || !rangeTo) {
+    return [];
+  }
+
+  if (last <= first || rangeTo < rangeFrom) {
     return [];
   }
 
   const rule = event.recurrence;
-  const originalStart = new Date(event.start);
-  const originalEnd = new Date(event.end);
-
-  const durationMs =
-    originalEnd.getTime() - originalStart.getTime();
-
-  if (!Number.isFinite(durationMs) || durationMs <= 0) {
-    return [];
-  }
-
-  const startDate = parseDate(event.start.slice(0, 10));
-  const lastDate = parseDate(rangeEnd);
-
-  if (
-    Number.isNaN(startDate.getTime()) ||
-    Number.isNaN(lastDate.getTime()) ||
-    startDate > lastDate
-  ) {
-    return [];
-  }
-
-  const occurrences = [];
   const exceptions = event.recurrenceExceptions ?? [];
+  const result = [];
 
-  let matchedCount = 0;
-  let date = new Date(startDate);
+  // Iterate from the first event to count occurrences correctly.
+  let current = new Date(first);
+  let matched = 0;
 
-  // Prevent excessive calculations.
+  // A bounded expansion protects the browser from huge series.
   const MAX_DAYS = 36600;
-  let inspectedDays = 0;
 
-  while (date <= lastDate && inspectedDays < MAX_DAYS) {
-    inspectedDays++;
+  for (let i = 0; i < MAX_DAYS; i++) {
+    if (current > rangeTo) break;
 
-    if (!matchesRecurrence(date, startDate, rule)) {
-      date = addDays(date, 1);
-      continue;
+    if (matches(current, first, rule)) {
+      const originalStart = formatLocal(current);
+
+      if (
+        rule.endType === "until" &&
+        dateOnly(originalStart) > rule.until
+      ) break;
+
+      matched++;
+
+      if (
+        rule.endType === "count" &&
+        matched > rule.count
+      ) break;
+
+      const dayDifference =
+        dayNumber(last) - dayNumber(first);
+
+      const occurrenceEnd = new Date(
+        current.getFullYear(),
+        current.getMonth(),
+        current.getDate() + dayDifference,
+        last.getHours(),
+        last.getMinutes()
+      );
+
+      const exception = exceptions.find(
+        item => item.originalStart === originalStart
+      );
+
+      if (exception?.type !== "cancelled") {
+        const start = exception?.type === "modified"
+          ? exception.start
+          : originalStart;
+
+        const end = exception?.type === "modified"
+          ? exception.end
+          : formatLocal(occurrenceEnd);
+
+        const item = {
+          ...event,
+          id: `${event.id}:${originalStart}`,
+          seriesId: event.id,
+          originalStart,
+          start,
+          end,
+          title: exception?.type === "modified"
+            ? exception.title
+            : event.title,
+          isOccurrence: true
+        };
+
+        if (end >= formatLocal(rangeFrom) &&
+            start <= formatLocal(rangeTo)) {
+          result.push(item);
+        }
+      }
     }
 
-    const dateText = formatDate(date);
+    current = addDays(current, 1);
+  }
 
-    if (rule.endType === "until" && dateText > rule.until) {
-      break;
-    }
+  // Include modified occurrences moved into the requested range.
+  for (const exception of exceptions) {
+    if (exception.type !== "modified") continue;
 
-    matchedCount++;
-
-    if (rule.endType === "count" && matchedCount > rule.count) {
-      break;
-    }
-
-    const occurrenceStart = new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate(),
-      originalStart.getHours(),
-      originalStart.getMinutes()
+    const exists = result.some(
+      item => item.originalStart === exception.originalStart
     );
-
-    // Preserve the event's original wall-clock duration.
-    const occurrenceEnd = new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate() +
-        Math.floor(
-          (dayNumber(originalEnd) -
-           dayNumber(originalStart))
-        ),
-      originalEnd.getHours(),
-      originalEnd.getMinutes()
-    );
-
-    const originalStartText =
-      formatLocalDateTime(occurrenceStart);
-
-    const exception = exceptions.find(
-      item => item.originalStart === originalStartText
-    );
-
-    if (exception?.type === "cancelled") {
-      date = addDays(date, 1);
-      continue;
-    }
-
-    const occurrence = {
-      ...event,
-      id: `${event.id}:${originalStartText}`,
-      seriesId: event.id,
-      originalStart: originalStartText,
-      start: exception?.type === "modified"
-        ? exception.start
-        : originalStartText,
-      end: exception?.type === "modified"
-        ? exception.end
-        : formatLocalDateTime(occurrenceEnd),
-      title: exception?.type === "modified"
-        ? exception.title
-        : event.title,
-      isOccurrence: true
-    };
 
     if (
-      occurrence.start.slice(0, 10) <= rangeEnd &&
-      occurrence.end.slice(0, 10) >= rangeStart
+      !exists &&
+      exception.end >= formatLocal(rangeFrom) &&
+      exception.start <= formatLocal(rangeTo)
     ) {
-      occurrences.push(occurrence);
+      result.push({
+        ...event,
+        id: `${event.id}:${exception.originalStart}`,
+        seriesId: event.id,
+        originalStart: exception.originalStart,
+        title: exception.title,
+        start: exception.start,
+        end: exception.end,
+        isOccurrence: true
+      });
     }
-
-    date = addDays(date, 1);
   }
 
-  return occurrences;
+  return result.sort((a, b) =>
+    a.start.localeCompare(b.start)
+  );
 }
