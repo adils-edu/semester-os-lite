@@ -1783,10 +1783,18 @@ if (cancelReplanButton) {
 
 
 const weatherForm = document.querySelector("#weather-form");
-const weatherCityInput = document.querySelector("#weather-city");
+const weatherCityInput = document.querySelector("#weather-city-input");
+const weatherCityButton = document.querySelector("#weather-city-button");
+const weatherCityCancel = document.querySelector("#weather-city-cancel");
+const weatherCityLabel = document.querySelector("#weather-city-label");
 const weatherStatus = document.querySelector("#weather-status");
+const weatherTodayIcon = document.querySelector("#weather-today-icon");
+const weatherTodayTemp = document.querySelector("#weather-today-temp");
+const weatherTodayDescription = document.querySelector(
+  "#weather-today-description"
+);
 
-
+let weatherRequestId = 0;
 
 function getWeatherForDate(date) {
   const dateString = localDateOnly(date);
@@ -1796,11 +1804,76 @@ function getWeatherForDate(date) {
   );
 }
 
+function getWeatherIcon(code) {
+  if (code === 0) return "☀️";
+  if ([1, 2].includes(code)) return "🌤️";
+  if (code === 3) return "☁️";
+  if ([45, 48].includes(code)) return "🌫️";
+
+  if (
+    [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82]
+      .includes(code)
+  ) {
+    return "🌧️";
+  }
+
+  if ([71, 73, 75, 77, 85, 86].includes(code)) {
+    return "❄️";
+  }
+
+  if ([95, 96, 99].includes(code)) {
+    return "⛈️";
+  }
+
+  return "🌤️";
+}
+
+function renderTodayWeather() {
+  const today = getWeatherForDate(new Date());
+
+  weatherCityLabel.textContent =
+    getState().settings.weatherCity || "Almaty";
+
+  if (!today) {
+    weatherTodayIcon.textContent = "";
+    weatherTodayTemp.textContent = "--°";
+    weatherTodayDescription.textContent = "Forecast unavailable";
+    return;
+  }
+
+  weatherTodayIcon.textContent = getWeatherIcon(today.code);
+
+  weatherTodayTemp.textContent =
+    `${Math.round(today.maxTemperature)}° / ` +
+    `${Math.round(today.minTemperature)}°`;
+
+  weatherTodayDescription.textContent = today.description;
+}
+
+function setWeatherEditorOpen(open) {
+  weatherForm.hidden = !open;
+  weatherCityButton.setAttribute(
+    "aria-expanded",
+    String(open)
+  );
+
+  if (open) {
+    weatherCityInput.value =
+      getState().settings.weatherCity || "Almaty";
+
+    weatherCityInput.focus();
+  }
+}
+
 async function loadWeather(city) {
+  const requestId = ++weatherRequestId;
+
   weatherStatus.textContent = "Loading weather...";
 
   try {
     const result = await fetchWeather(city);
+
+    if (requestId !== weatherRequestId) return false;
 
     weatherForecast = result.forecast;
 
@@ -1808,31 +1881,51 @@ async function loadWeather(city) {
       data.settings.weatherCity = city;
     });
 
+    weatherCityLabel.textContent = city;
+
     weatherStatus.textContent =
       `Weather loaded for ${result.city}, ${result.country}.`;
 
+    renderTodayWeather();
     renderCalendar();
+
+    return true;
   } catch (error) {
+    if (requestId !== weatherRequestId) return false;
+
     weatherStatus.textContent = error.message;
+    return false;
   }
 }
 
-weatherForm?.addEventListener("submit", event => {
+weatherCityButton.addEventListener("click", () => {
+  setWeatherEditorOpen(weatherForm.hidden);
+});
+
+weatherCityCancel.addEventListener("click", () => {
+  setWeatherEditorOpen(false);
+});
+
+weatherForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   const city = weatherCityInput.value.trim();
 
   if (!city) return;
 
-  loadWeather(city);
+  const success = await loadWeather(city);
+
+  if (success) {
+    setWeatherEditorOpen(false);
+  }
 });
 
-const savedWeatherCity = getState().settings.weatherCity;
+const savedWeatherCity =
+  getState().settings.weatherCity || "Almaty";
 
-if (savedWeatherCity) {
-  weatherCityInput.value = savedWeatherCity;
-  loadWeather(savedWeatherCity);
-}
+weatherCityLabel.textContent = savedWeatherCity;
+loadWeather(savedWeatherCity);
+
 
 
 const exportDataButton = document.querySelector(
@@ -1876,8 +1969,7 @@ const settingsFields = {
   preferredEnd: document.querySelector("#preferred-end"),
   studyBlockMinutes: document.querySelector("#study-block"),
   breakMinutes: document.querySelector("#break-minutes"),
-  dailyBufferMinutes: document.querySelector("#daily-buffer"),
-  weatherCity: document.querySelector("#weather-city")
+  dailyBufferMinutes: document.querySelector("#daily-buffer")
 };
 
 const defaultSettings = {
@@ -1895,9 +1987,15 @@ function renderSettings() {
   const settings = getState().settings;
 
   for (const [key, field] of Object.entries(settingsFields)) {
-    field.value = settings[key] ?? defaultSettings[key];
+    const value = settings[key] ?? defaultSettings[key];
+
+    if (value !== undefined && value !== null) {
+      field.value = String(value);
+    }
   }
 }
+
+subscribe(renderSettings);
 
 function validateSettings(settings) {
   if (settings.workingStart >= settings.workingEnd) {
@@ -1926,10 +2024,6 @@ function validateSettings(settings) {
     return "Please enter valid durations.";
   }
 
-  if (!settings.weatherCity.trim()) {
-    return "Weather city is required.";
-  }
-
   return null;
 }
 
@@ -1945,7 +2039,6 @@ settingsForm.addEventListener("submit", event => {
   settings.studyBlockMinutes = Number(settings.studyBlockMinutes);
   settings.breakMinutes = Number(settings.breakMinutes);
   settings.dailyBufferMinutes = Number(settings.dailyBufferMinutes);
-  settings.weatherCity = settings.weatherCity.trim();
 
   const error = validateSettings(settings);
 

@@ -31,28 +31,64 @@ Assignment: Midterm2 project
 
   <main>
 
-<section id="weather-section">
-  <h2>Weather Forecast</h2>
-
-  <form id="weather-form">
-    <div class="form-field">
-      <label for="weather-city">City</label>
-      <input
-        type="text"
-        id="weather-city"
-        placeholder="Enter city"
-        required
-      >
-    </div>
-
-    <button type="submit">Update Weather</button>
-  </form>
-
-  <p id="weather-status" role="status"></p>
-</section>
-
     <section id="weekly-calendar-section">
-      <h2>Weekly Calendar</h2>
+      <div class="calendar-topbar">
+        <h2>Weekly Calendar</h2>
+
+        <div id="weather-widget" class="weather-widget">
+          <div class="weather-widget-info">
+            <span
+              id="weather-today-icon"
+              class="weather-today-icon"
+            ></span>
+
+            <div>
+              <strong id="weather-today-temp">--°</strong>
+              <p id="weather-today-description">
+                Loading weather...
+              </p>
+            </div>
+          </div>
+
+          <div class="weather-location">
+            <button
+              type="button"
+              id="weather-city-button"
+              aria-expanded="false"
+              aria-controls="weather-form"
+            >
+              <span id="weather-city-label">Almaty</span>
+              <span aria-hidden="true">✎</span>
+            </button>
+
+            <form id="weather-form" hidden>
+              <label for="weather-city-input">
+                Change city
+              </label>
+
+              <input
+                type="text"
+                id="weather-city-input"
+                placeholder="Enter city"
+                required
+              >
+
+              <div class="weather-form-actions">
+                <button type="submit">Save</button>
+
+                <button
+                  type="button"
+                  id="weather-city-cancel"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <p id="weather-status" role="status"></p>
+        </div>
+      </div>
 
       <div class="calendar-toolbar">
         <button type="button" id="calendar-prev">
@@ -237,7 +273,6 @@ Assignment: Midterm2 project
 
       <section aria-labelledby="task-list-heading">
         <h3 id="task-list-heading">My Tasks</h3>
-
         <div id="task-list" aria-live="polite"></div>
       </section>
 
@@ -472,7 +507,6 @@ Assignment: Midterm2 project
 
       <section aria-labelledby="event-list-heading">
         <h3 id="event-list-heading">My Events</h3>
-
         <div id="event-list" aria-live="polite"></div>
       </section>
 
@@ -532,82 +566,100 @@ Assignment: Midterm2 project
 
       <p id="status-message" aria-live="polite"></p>
     </section>
-    
-<section id="backup-section">
-  <h2>Data Backup</h2>
 
-  <p>Export or import your Semester OS Lite data.</p>
+    <section id="backup-section">
+      <h2>Data Backup</h2>
 
-  <button type="button" id="export-data-button">
-    Export Data
-  </button>
+      <p>Export or import your Semester OS Lite data.</p>
 
-  <label for="import-data-file">
-    Import Backup
-  </label>
+      <button type="button" id="export-data-button">
+        Export Data
+      </button>
 
-  <input
-    type="file"
-    id="import-data-file"
-    accept=".json,application/json"
-  >
+      <label for="import-data-file">
+        Import Backup
+      </label>
 
-  <p id="backup-status" aria-live="polite"></p>
-</section>
-<section id="settings-section">
-  <h2>Settings</h2>
+      <input
+        type="file"
+        id="import-data-file"
+        accept=".json,application/json"
+      >
 
-  <form id="settings-form">
+      <p id="backup-status" aria-live="polite"></p>
+    </section>
 
-    <div class="form-field">
-      <label for="working-start">Working Start</label>
-      <input type="time" id="working-start" required>
-    </div>
+    <section id="settings-section">
+      <h2>Settings</h2>
 
-    <div class="form-field">
-      <label for="working-end">Working End</label>
-      <input type="time" id="working-end" required>
-    </div>
+      <form id="settings-form">
+        <div class="form-field">
+          <label for="working-start">Working Start</label>
+          <input type="time" id="working-start" required>
+        </div>
 
-    <div class="form-field">
-      <label for="preferred-start">Preferred Start</label>
-      <input type="time" id="preferred-start" required>
-    </div>
+        <div class="form-field">
+          <label for="working-end">Working End</label>
+          <input type="time" id="working-end" required>
+        </div>
 
-    <div class="form-field">
-      <label for="preferred-end">Preferred End</label>
-      <input type="time" id="preferred-end" required>
-    </div>
+        <div class="form-field">
+          <label for="preferred-start">Preferred Start</label>
+          <input type="time" id="preferred-start" required>
+        </div>
 
-    <div class="form-field">
-      <label for="study-block">Study Block (minutes)</label>
-      <input type="number" id="study-block" min="1" required>
-    </div>
+        <div class="form-field">
+          <label for="preferred-end">Preferred End</label>
+          <input type="time" id="preferred-end" required>
+        </div>
 
-    <div class="form-field">
-      <label for="break-minutes">Break (minutes)</label>
-      <input type="number" id="break-minutes" min="0" required>
-    </div>
+        <div class="form-field">
+          <label for="study-block">
+            Study Block (minutes)
+          </label>
 
-    <div class="form-field">
-      <label for="daily-buffer">Daily Buffer (minutes)</label>
-      <input type="number" id="daily-buffer" min="0" required>
-    </div>
+          <input
+            type="number"
+            id="study-block"
+            min="1"
+            required
+          >
+        </div>
 
-    <div class="form-field">
-      <label for="weather-city">Weather City</label>
-      <input type="text" id="weather-city" required>
-    </div>
+        <div class="form-field">
+          <label for="break-minutes">Break (minutes)</label>
 
-    <button type="submit">Save Settings</button>
-    <button type="button" id="reset-settings">
-      Reset to Default
-    </button>
+          <input
+            type="number"
+            id="break-minutes"
+            min="0"
+            required
+          >
+        </div>
 
-    <p id="settings-status" aria-live="polite"></p>
+        <div class="form-field">
+          <label for="daily-buffer">
+            Daily Buffer (minutes)
+          </label>
 
-  </form>
-</section>
+          <input
+            type="number"
+            id="daily-buffer"
+            min="0"
+            required
+          >
+        </div>
+
+        <button type="submit">Save Settings</button>
+
+        <button type="button" id="reset-settings">
+          Reset to Default
+        </button>
+
+        <p id="settings-status" aria-live="polite"></p>
+      </form>
+    </section>
+
   </main>
 
   <footer>
