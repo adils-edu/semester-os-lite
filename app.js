@@ -2,6 +2,11 @@ import { fetchWeather } from "./js/weather.js";
 
 import { generateStudyPlan } from "./js/planner.js";
 
+import {
+  exportData,
+  importData
+} from "./js/backup.js";
+
 import { 
   getState, 
   updateState, 
