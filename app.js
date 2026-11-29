@@ -1865,3 +1865,121 @@ importDataFile.addEventListener("change", async event => {
 
   importDataFile.value = "";
 });
+
+const settingsForm = document.querySelector("#settings-form");
+const settingsStatus = document.querySelector("#settings-status");
+
+const settingsFields = {
+  workingStart: document.querySelector("#working-start"),
+  workingEnd: document.querySelector("#working-end"),
+  preferredStart: document.querySelector("#preferred-start"),
+  preferredEnd: document.querySelector("#preferred-end"),
+  studyBlockMinutes: document.querySelector("#study-block"),
+  breakMinutes: document.querySelector("#break-minutes"),
+  dailyBufferMinutes: document.querySelector("#daily-buffer"),
+  weatherCity: document.querySelector("#weather-city")
+};
+
+const defaultSettings = {
+  workingStart: "07:00",
+  workingEnd: "22:00",
+  preferredStart: "09:00",
+  preferredEnd: "18:00",
+  studyBlockMinutes: 60,
+  breakMinutes: 10,
+  dailyBufferMinutes: 30,
+  weatherCity: "Almaty"
+};
+
+function renderSettings() {
+  const settings = getState().settings;
+
+  for (const [key, field] of Object.entries(settingsFields)) {
+    field.value = settings[key] ?? defaultSettings[key];
+  }
+}
+
+function validateSettings(settings) {
+  if (settings.workingStart >= settings.workingEnd) {
+    return "Working start must be before working end.";
+  }
+
+  if (settings.preferredStart >= settings.preferredEnd) {
+    return "Preferred start must be before preferred end.";
+  }
+
+  if (
+    settings.preferredStart < settings.workingStart ||
+    settings.preferredEnd > settings.workingEnd
+  ) {
+    return "Preferred hours must be within working hours.";
+  }
+
+  if (
+    !Number.isInteger(settings.studyBlockMinutes) ||
+    settings.studyBlockMinutes < 1 ||
+    !Number.isInteger(settings.breakMinutes) ||
+    settings.breakMinutes < 0 ||
+    !Number.isInteger(settings.dailyBufferMinutes) ||
+    settings.dailyBufferMinutes < 0
+  ) {
+    return "Please enter valid durations.";
+  }
+
+  if (!settings.weatherCity.trim()) {
+    return "Weather city is required.";
+  }
+
+  return null;
+}
+
+settingsForm.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const settings = {};
+
+  for (const [key, field] of Object.entries(settingsFields)) {
+    settings[key] = field.value;
+  }
+
+  settings.studyBlockMinutes = Number(settings.studyBlockMinutes);
+  settings.breakMinutes = Number(settings.breakMinutes);
+  settings.dailyBufferMinutes = Number(settings.dailyBufferMinutes);
+  settings.weatherCity = settings.weatherCity.trim();
+
+  const error = validateSettings(settings);
+
+  if (error) {
+    settingsStatus.textContent = error;
+    return;
+  }
+
+  const saved = updateState(data => {
+    data.settings = {
+      ...data.settings,
+      ...settings
+    };
+  });
+
+  settingsStatus.textContent = saved
+    ? "Settings saved successfully."
+    : "Settings changed, but browser storage failed.";
+});
+
+document.querySelector("#reset-settings")
+  .addEventListener("click", () => {
+    const saved = updateState(data => {
+      data.settings = {
+        ...data.settings,
+        ...defaultSettings
+      };
+    });
+
+    renderSettings();
+
+    settingsStatus.textContent = saved
+      ? "Settings restored to default."
+      : "Settings changed, but browser storage failed.";
+  });
+
+renderSettings();
