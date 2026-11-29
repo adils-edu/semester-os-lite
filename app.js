@@ -49,6 +49,13 @@ import {
   isProtectedBlock
 } from "./js/replanner.js";
 
+import {
+  initializeGoogleAuth,
+  connectGoogleCalendar,
+  disconnectGoogleCalendar,
+  isGoogleConnected
+} from "./js/google-auth.js";
+
 // Elements
 
 let weatherForecast = [];
@@ -2076,3 +2083,66 @@ document.querySelector("#reset-settings")
   });
 
 renderSettings();
+
+
+const googleConnectButton = document.querySelector("#google-connect");
+const googleDisconnectButton = document.querySelector("#google-disconnect");
+const googleAuthStatus = document.querySelector("#google-auth-status");
+
+function renderGoogleAuthStatus() {
+  const connected = isGoogleConnected();
+
+  googleConnectButton.hidden = connected;
+  googleDisconnectButton.hidden = !connected;
+
+  googleAuthStatus.textContent = connected
+    ? "Google Calendar connected"
+    : "Not connected";
+}
+
+async function waitForGoogleIdentity() {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (window.google?.accounts?.oauth2) {
+      return;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  throw new Error("Google Identity Services could not be loaded.");
+}
+
+async function setupGoogleAuth() {
+  try {
+    await waitForGoogleIdentity();
+    initializeGoogleAuth();
+
+    googleConnectButton.disabled = false;
+    renderGoogleAuthStatus();
+  } catch (error) {
+    googleAuthStatus.textContent = error.message;
+    googleConnectButton.disabled = true;
+  }
+}
+
+googleConnectButton.addEventListener("click", async () => {
+  googleConnectButton.disabled = true;
+  googleAuthStatus.textContent = "Connecting to Google...";
+
+  try {
+    await connectGoogleCalendar();
+    renderGoogleAuthStatus();
+  } catch (error) {
+    googleAuthStatus.textContent = error.message;
+  } finally {
+    googleConnectButton.disabled = false;
+  }
+});
+
+googleDisconnectButton.addEventListener("click", () => {
+  disconnectGoogleCalendar();
+  renderGoogleAuthStatus();
+});
+
+setupGoogleAuth();
+
