@@ -398,3 +398,10 @@ form button {
   font-weight: 600;
 }
 
+
+.calendar-event.study {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
