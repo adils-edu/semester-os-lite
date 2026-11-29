@@ -405,3 +405,34 @@ form button {
   border-color: #fcd34d;
 }
 
+
+/* Replanning */
+
+.replan-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+#replan-preview {
+  margin-top: 20px;
+}
+
+#replan-preview section {
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+}
+
+.replan-item {
+  padding: 8px;
+  background: #f5f6fa;
+  border-radius: 4px;
+}
+
+.saved-block-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}

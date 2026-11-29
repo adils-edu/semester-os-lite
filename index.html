@@ -2,7 +2,7 @@
 <!--
 Student Names: [Nuraiym Mukhambetova, Seisagatov Adil]
 Student IDs: [240116068, 240116058]
-Course: PED 379- Web Programming
+Course: PED 379 - Web Programming
 Assignment: Midterm2 project
 -->
 <!DOCTYPE html>
@@ -16,6 +16,7 @@ Assignment: Midterm2 project
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
+
 <body>
   <header>
     <h1>Semester OS Lite</h1>
@@ -24,413 +25,491 @@ Assignment: Midterm2 project
 
   <nav aria-label="Main navigation">
     <a href="#dashboard">Dashboard</a>
+    <a href="#weekly-calendar-section">Calendar</a>
+    <a href="#smart-planner-section">Smart Planner</a>
   </nav>
 
   <main>
-    
-<section id="weekly-calendar-section">
-  <h2>Weekly Calendar</h2>
+    <section id="weekly-calendar-section">
+      <h2>Weekly Calendar</h2>
 
-  <div class="calendar-toolbar">
-    <button type="button" id="calendar-prev">
-      Previous Week
-    </button>
+      <div class="calendar-toolbar">
+        <button type="button" id="calendar-prev">
+          Previous Week
+        </button>
 
-    <button type="button" id="calendar-today">
-      Today
-    </button>
+        <button type="button" id="calendar-today">
+          Today
+        </button>
 
-    <button type="button" id="calendar-next">
-      Next Week
-    </button>
+        <button type="button" id="calendar-next">
+          Next Week
+        </button>
 
-    <strong id="calendar-week-label"></strong>
-  </div>
+        <strong id="calendar-week-label"></strong>
+      </div>
 
-  <div class="calendar-scroll">
-    <div id="weekly-calendar"></div>
-  </div>
+      <div class="calendar-scroll">
+        <div id="weekly-calendar"></div>
+      </div>
 
-  <div id="calendar-event-details" hidden></div>
-</section>
+      <div id="calendar-event-details" hidden></div>
+    </section>
 
+    <section id="smart-planner-section">
+      <h2>Smart Planner</h2>
 
-<section id="smart-planner-section">
-  <h2>Smart Planner</h2>
+      <p>
+        Automatically schedule your tasks based on
+        priority, deadlines and available time.
+      </p>
 
-  <p>
-    Automatically schedule your tasks based on
-    priority, deadlines and available time.
-  </p>
+      <h3>Saved Blocks</h3>
+      <div id="saved-block-controls"></div>
 
-  <button type="button" id="generate-plan-button">
-    Generate Plan
-  </button>
+      <div class="planner-controls">
+        <button type="button" id="generate-plan-button">
+          Generate Plan
+        </button>
 
-  <button type="button" id="save-plan-button" disabled>
-    Save Plan
-  </button>
+        <button type="button" id="save-plan-button" disabled>
+          Save Plan
+        </button>
 
-  <button type="button" id="clear-plan-button">
-    Clear Plan
-  </button>
+        <button type="button" id="clear-plan-button">
+          Clear Plan
+        </button>
+      </div>
 
-  <p id="planner-status" aria-live="polite"></p>
+      <div class="replan-controls">
+        <button type="button" id="replan-button">
+          Replan Schedule
+        </button>
 
-  <h3>Suggested Schedule</h3>
-  <div id="planner-block-list"></div>
+        <button
+          type="button"
+          id="apply-replan-button"
+          disabled
+        >
+          Apply Changes
+        </button>
 
-  <h3>Unscheduled Tasks</h3>
-  <div id="planner-unscheduled-list"></div>
-</section>
+        <button
+          type="button"
+          id="cancel-replan-button"
+          disabled
+        >
+          Cancel
+        </button>
+      </div>
 
-    
+      <div id="replan-preview" aria-live="polite"></div>
+
+      <p id="planner-status" aria-live="polite"></p>
+      <p id="planner-summary" aria-live="polite"></p>
+
+      <h3>Suggested Schedule</h3>
+      <div id="planner-block-list"></div>
+
+      <h3>Unscheduled Tasks</h3>
+      <div id="planner-unscheduled-list"></div>
+    </section>
+
     <section id="dashboard">
       <h2>Dashboard</h2>
       <p>Your academic planner is ready.</p>
 
-    
+      <p id="data-summary" aria-live="polite"></p>
 
-<p id="data-summary" aria-live="polite"></p>
+      <h3>Task Management</h3>
 
-<h3>Task Management</h3>
+      <form id="task-test-form" novalidate>
+        <div class="form-field">
+          <label for="task-title">Task Title</label>
 
-<form id="task-test-form" novalidate>
-  <div class="form-field">
-    <label for="task-title">Task Title</label>
-    <input
-      id="task-title"
-      name="title"
-      type="text"
-      aria-describedby="task-title-error"
-    >
-    <small id="task-title-error"
-           class="field-error"
-           data-error-for="title"></small>
-  </div>
+          <input
+            id="task-title"
+            name="title"
+            type="text"
+            aria-describedby="task-title-error"
+          >
 
-  <div class="form-field">
-    <label for="task-priority">Priority</label>
-    <select
-      id="task-priority"
-      name="priority"
-      aria-describedby="task-priority-error"
-    >
-      <option value="">Select priority</option>
-      <option value="1">Urgent</option>
-      <option value="2">High</option>
-      <option value="3">Medium</option>
-      <option value="4">Low</option>
-    </select>
-    <small id="task-priority-error"
-           class="field-error"
-           data-error-for="priority"></small>
-  </div>
+          <small
+            id="task-title-error"
+            class="field-error"
+            data-error-for="title"
+          ></small>
+        </div>
 
-  <div class="form-field">
-    <label for="task-deadline">Deadline</label>
-    <input
-      id="task-deadline"
-      name="deadline"
-      type="datetime-local"
-      aria-describedby="task-deadline-error"
-    >
-    <small id="task-deadline-error"
-           class="field-error"
-           data-error-for="deadline"></small>
-  </div>
+        <div class="form-field">
+          <label for="task-priority">Priority</label>
 
-  <div class="form-field">
-    <label for="task-duration">Duration (minutes)</label>
-    <input
-      id="task-duration"
-      name="estimatedMinutes"
-      type="number"
-      min="1"
-      step="1"
-      aria-describedby="task-duration-error"
-    >
-    <small id="task-duration-error"
-           class="field-error"
-           data-error-for="estimatedMinutes"></small>
-  </div>
+          <select
+            id="task-priority"
+            name="priority"
+            aria-describedby="task-priority-error"
+          >
+            <option value="">Select priority</option>
+            <option value="1">Urgent</option>
+            <option value="2">High</option>
+            <option value="3">Medium</option>
+            <option value="4">Low</option>
+          </select>
 
-  
-<button id="task-submit-button" type="submit">
-  Add Task
-</button>
+          <small
+            id="task-priority-error"
+            class="field-error"
+            data-error-for="priority"
+          ></small>
+        </div>
 
-<button
-  id="cancel-edit-button"
-  type="button"
-  hidden
->
-  Cancel Edit
-</button>
+        <div class="form-field">
+          <label for="task-deadline">Deadline</label>
 
-</form>
+          <input
+            id="task-deadline"
+            name="deadline"
+            type="datetime-local"
+            aria-describedby="task-deadline-error"
+          >
 
+          <small
+            id="task-deadline-error"
+            class="field-error"
+            data-error-for="deadline"
+          ></small>
+        </div>
 
-<section aria-labelledby="task-list-heading">
-  <h3 id="task-list-heading">My Tasks</h3>
+        <div class="form-field">
+          <label for="task-duration">
+            Duration (minutes)
+          </label>
 
-  <div id="task-list" aria-live="polite"></div>
-</section>
+          <input
+            id="task-duration"
+            name="estimatedMinutes"
+            type="number"
+            min="1"
+            step="1"
+            aria-describedby="task-duration-error"
+          >
 
-      
-<h3>Event Management</h3>
+          <small
+            id="task-duration-error"
+            class="field-error"
+            data-error-for="estimatedMinutes"
+          ></small>
+        </div>
 
-<form id="event-test-form" novalidate>
-  <div class="form-field">
-    <label for="event-title">Event Title</label>
-    <input
-      id="event-title"
-      name="title"
-      type="text"
-      aria-describedby="event-title-error"
-    >
-    <small id="event-title-error"
-           class="field-error"
-           data-error-for="title"></small>
-  </div>
+        <button id="task-submit-button" type="submit">
+          Add Task
+        </button>
 
-  <div class="form-field">
-    <label for="event-type">Event Type</label>
-    <select
-      id="event-type"
-      name="type"
-      aria-describedby="event-type-error"
-    >
-      <option value="">Select type</option>
-      <option value="fixed">Fixed</option>
-      <option value="flexible">Flexible</option>
-    </select>
-    <small id="event-type-error"
-           class="field-error"
-           data-error-for="type"></small>
-  </div>
+        <button
+          id="cancel-edit-button"
+          type="button"
+          hidden
+        >
+          Cancel Edit
+        </button>
+      </form>
 
-  <div class="form-field">
-    <label for="event-start">Start</label>
-    <input
-      id="event-start"
-      name="start"
-      type="datetime-local"
-      aria-describedby="event-start-error"
-    >
-    <small id="event-start-error"
-           class="field-error"
-           data-error-for="start"></small>
-  </div>
+      <section aria-labelledby="task-list-heading">
+        <h3 id="task-list-heading">My Tasks</h3>
 
-  <div class="form-field">
-    <label for="event-end">End</label>
-    <input
-      id="event-end"
-      name="end"
-      type="datetime-local"
-      aria-describedby="event-end-error"
-    >
-    <small id="event-end-error"
-           class="field-error"
-           data-error-for="end"></small>
-  </div>
+        <div id="task-list" aria-live="polite"></div>
+      </section>
 
-  <div class="form-field">
-    <label for="event-priority">
-      Priority (Flexible events only)
-    </label>
-    <select
-      id="event-priority"
-      name="priority"
-      aria-describedby="event-priority-error"
-    >
-      <option value="">Select priority</option>
-      <option value="1">Urgent</option>
-      <option value="2">High</option>
-      <option value="3">Medium</option>
-      <option value="4">Low</option>
-    </select>
-    <small id="event-priority-error"
-           class="field-error"
-           data-error-for="priority"></small>
-  </div>
+      <h3>Event Management</h3>
 
-  
-<fieldset id="recurrence-settings">
-  <legend>Repeat</legend>
+      <form id="event-test-form" novalidate>
+        <div class="form-field">
+          <label for="event-title">Event Title</label>
 
-  <div class="form-field">
-    <label for="event-repeat">Repeat</label>
+          <input
+            id="event-title"
+            name="title"
+            type="text"
+            aria-describedby="event-title-error"
+          >
 
-    <select id="event-repeat" name="repeat">
-      <option value="none">Does not repeat</option>
-      <option value="daily">Daily</option>
-      <option value="weekly">Weekly</option>
-      <option value="monthly">Monthly</option>
-      <option value="yearly">Yearly</option>
-      <option value="custom">Custom</option>
-    </select>
-  </div>
+          <small
+            id="event-title-error"
+            class="field-error"
+            data-error-for="title"
+          ></small>
+        </div>
 
-  <div id="recurrence-options" hidden>
+        <div class="form-field">
+          <label for="event-type">Event Type</label>
 
-    <div class="form-field">
-      <label for="repeat-interval">Repeat every</label>
+          <select
+            id="event-type"
+            name="type"
+            aria-describedby="event-type-error"
+          >
+            <option value="">Select type</option>
+            <option value="fixed">Fixed</option>
+            <option value="flexible">Flexible</option>
+          </select>
 
-      <input
-        id="repeat-interval"
-        type="number"
-        min="1"
-        max="999"
-        step="1"
-        value="1"
-      >
-    </div>
+          <small
+            id="event-type-error"
+            class="field-error"
+            data-error-for="type"
+          ></small>
+        </div>
 
-    <div class="form-field">
-      <label for="repeat-unit">Unit</label>
+        <div class="form-field">
+          <label for="event-start">Start</label>
 
-      <select id="repeat-unit">
-        <option value="daily">Days</option>
-        <option value="weekly">Weeks</option>
-        <option value="monthly">Months</option>
-        <option value="yearly">Years</option>
-      </select>
-    </div>
+          <input
+            id="event-start"
+            name="start"
+            type="datetime-local"
+            aria-describedby="event-start-error"
+          >
 
-    <fieldset id="repeat-weekdays" hidden>
-      <legend>Repeat on</legend>
+          <small
+            id="event-start-error"
+            class="field-error"
+            data-error-for="start"
+          ></small>
+        </div>
 
-      <label><input type="checkbox" value="1"> Mon</label>
-      <label><input type="checkbox" value="2"> Tue</label>
-      <label><input type="checkbox" value="3"> Wed</label>
-      <label><input type="checkbox" value="4"> Thu</label>
-      <label><input type="checkbox" value="5"> Fri</label>
-      <label><input type="checkbox" value="6"> Sat</label>
-      <label><input type="checkbox" value="7"> Sun</label>
-    </fieldset>
+        <div class="form-field">
+          <label for="event-end">End</label>
 
-    <div class="form-field">
-      <label for="repeat-end-type">Ends</label>
+          <input
+            id="event-end"
+            name="end"
+            type="datetime-local"
+            aria-describedby="event-end-error"
+          >
 
-      <select id="repeat-end-type">
-        <option value="never">Never</option>
-        <option value="until">On date</option>
-        <option value="count">After occurrences</option>
-      </select>
-    </div>
+          <small
+            id="event-end-error"
+            class="field-error"
+            data-error-for="end"
+          ></small>
+        </div>
 
-    <div
-      class="form-field"
-      id="repeat-until-field"
-      hidden
-    >
-      <label for="repeat-until">End date</label>
-      <input id="repeat-until" type="date">
-    </div>
+        <div class="form-field">
+          <label for="event-priority">
+            Priority (Flexible events only)
+          </label>
 
-    <div
-      class="form-field"
-      id="repeat-count-field"
-      hidden
-    >
-      <label for="repeat-count">Occurrences</label>
+          <select
+            id="event-priority"
+            name="priority"
+            aria-describedby="event-priority-error"
+          >
+            <option value="">Select priority</option>
+            <option value="1">Urgent</option>
+            <option value="2">High</option>
+            <option value="3">Medium</option>
+            <option value="4">Low</option>
+          </select>
 
-      <input
-        id="repeat-count"
-        type="number"
-        min="1"
-        step="1"
-        value="10"
-      >
-    </div>
+          <small
+            id="event-priority-error"
+            class="field-error"
+            data-error-for="priority"
+          ></small>
+        </div>
 
-  </div>
-</fieldset>
+        <fieldset id="recurrence-settings">
+          <legend>Repeat</legend>
 
-<p
-  id="recurrence-error"
-  class="field-error"
-  aria-live="polite"
-></p>
+          <div class="form-field">
+            <label for="event-repeat">Repeat</label>
 
+            <select id="event-repeat" name="repeat">
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
 
-<button id="event-submit-button" type="submit">
-  Add Event
-</button>
+          <div id="recurrence-options" hidden>
+            <div class="form-field">
+              <label for="repeat-interval">
+                Repeat every
+              </label>
 
-<button
-  id="cancel-event-edit-button"
-  type="button"
-  hidden
->
-  Cancel Edit
-</button>
+              <input
+                id="repeat-interval"
+                type="number"
+                min="1"
+                max="999"
+                step="1"
+                value="1"
+              >
+            </div>
 
-  
-<section aria-labelledby="event-list-heading">
-  <h3 id="event-list-heading">My Events</h3>
+            <div class="form-field">
+              <label for="repeat-unit">Unit</label>
 
-  <div id="event-list" aria-live="polite"></div>
-</section>
+              <select id="repeat-unit">
+                <option value="daily">Days</option>
+                <option value="weekly">Weeks</option>
+                <option value="monthly">Months</option>
+                <option value="yearly">Years</option>
+              </select>
+            </div>
 
+            <fieldset id="repeat-weekdays" hidden>
+              <legend>Repeat on</legend>
 
-<section aria-labelledby="occurrences-heading">
-  <h3 id="occurrences-heading">
-    Upcoming Recurring Events
-  </h3>
+              <label>
+                <input type="checkbox" value="1"> Mon
+              </label>
 
-  <div id="occurrence-list"></div>
-</section>
+              <label>
+                <input type="checkbox" value="2"> Tue
+              </label>
 
+              <label>
+                <input type="checkbox" value="3"> Wed
+              </label>
 
-<dialog id="occurrence-dialog">
-  <form method="dialog">
-    <h3>Recurring Event</h3>
+              <label>
+                <input type="checkbox" value="4"> Thu
+              </label>
 
-    <p>Apply changes to:</p>
+              <label>
+                <input type="checkbox" value="5"> Fri
+              </label>
 
-    <label>
-      <input
-        type="radio"
-        name="occurrence-scope"
-        value="single"
-        checked
-      >
-      This event
-    </label>
+              <label>
+                <input type="checkbox" value="6"> Sat
+              </label>
 
-    <label>
-      <input
-        type="radio"
-        name="occurrence-scope"
-        value="following"
-      >
-      This and following events
-    </label>
+              <label>
+                <input type="checkbox" value="7"> Sun
+              </label>
+            </fieldset>
 
-    <label>
-      <input
-        type="radio"
-        name="occurrence-scope"
-        value="all"
-      >
-      All events
-    </label>
+            <div class="form-field">
+              <label for="repeat-end-type">Ends</label>
 
-    <div class="event-actions">
-      <button value="cancel">Cancel</button>
-      <button value="confirm">Confirm</button>
-    </div>
-  </form>
-</dialog>
+              <select id="repeat-end-type">
+                <option value="never">Never</option>
+                <option value="until">On date</option>
+                <option value="count">After occurrences</option>
+              </select>
+            </div>
 
+            <div
+              class="form-field"
+              id="repeat-until-field"
+              hidden
+            >
+              <label for="repeat-until">End date</label>
+              <input id="repeat-until" type="date">
+            </div>
 
-</form>
+            <div
+              class="form-field"
+              id="repeat-count-field"
+              hidden
+            >
+              <label for="repeat-count">Occurrences</label>
 
-<p id="status-message" aria-live="polite"></p>
+              <input
+                id="repeat-count"
+                type="number"
+                min="1"
+                step="1"
+                value="10"
+              >
+            </div>
+          </div>
+        </fieldset>
 
+        <p
+          id="recurrence-error"
+          class="field-error"
+          aria-live="polite"
+        ></p>
+
+        <button id="event-submit-button" type="submit">
+          Add Event
+        </button>
+
+        <button
+          id="cancel-event-edit-button"
+          type="button"
+          hidden
+        >
+          Cancel Edit
+        </button>
+      </form>
+
+      <section aria-labelledby="event-list-heading">
+        <h3 id="event-list-heading">My Events</h3>
+
+        <div id="event-list" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="occurrences-heading">
+        <h3 id="occurrences-heading">
+          Upcoming Recurring Events
+        </h3>
+
+        <div id="occurrence-list"></div>
+      </section>
+
+      <dialog id="occurrence-dialog">
+        <form method="dialog">
+          <h3>Recurring Event</h3>
+
+          <p>Apply changes to:</p>
+
+          <label>
+            <input
+              type="radio"
+              name="occurrence-scope"
+              value="single"
+              checked
+            >
+            This event
+          </label>
+
+          <label>
+            <input
+              type="radio"
+              name="occurrence-scope"
+              value="following"
+            >
+            This and following events
+          </label>
+
+          <label>
+            <input
+              type="radio"
+              name="occurrence-scope"
+              value="all"
+            >
+            All events
+          </label>
+
+          <div class="event-actions">
+            <button type="submit" value="cancel">
+              Cancel
+            </button>
+
+            <button type="submit" value="confirm">
+              Confirm
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      <p id="status-message" aria-live="polite"></p>
     </section>
   </main>
 

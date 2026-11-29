@@ -1,9 +1,9 @@
 import { generateStudyPlan } from "./js/planner.js";
 
-import {
-  getState,
-  updateState,
-  subscribe
+import { 
+  getState, 
+  updateState, 
+  subscribe 
 } from "./js/state.js";
 
 import {
@@ -37,10 +37,12 @@ import {
   getWeekEvents
 } from "./js/calendar.js";
 
+import {
+  buildReplanPreview,
+  isProtectedBlock
+} from "./js/replanner.js";
 
-// =====================================================
-// ELEMENTS
-// =====================================================
+// Elements
 
 const statusMessage = document.querySelector("#status-message");
 const dataSummary = document.querySelector("#data-summary");
@@ -422,6 +424,7 @@ function updateRecurrenceFields() {
     !active || repeatEndType.value !== "count";
 }
 
+
 repeatSelect.addEventListener(
   "change",
   updateRecurrenceFields
@@ -546,10 +549,6 @@ function fillRecurrenceFields(rule) {
   recurrenceError.textContent = "";
 }
 
-// =====================================================
-// EVENT LIST
-// =====================================================
-
 function renderEvents() {
   const events = [...getState().events];
 
@@ -628,10 +627,6 @@ function renderEvents() {
 subscribe(renderEvents);
 renderEvents();
 
-// =====================================================
-// EVENT FORM RESET
-// =====================================================
-
 function resetEventEditor() {
   editingEventId = null;
 
@@ -651,10 +646,6 @@ cancelEventEditButton.addEventListener("click", () => {
   statusMessage.textContent =
     "Event editing cancelled.";
 });
-
-// =====================================================
-// EVENT SUBMIT - RECURRENCE FIX
-// =====================================================
 
 eventForm.addEventListener("submit", event => {
   event.preventDefault();
@@ -686,8 +677,6 @@ eventForm.addEventListener("submit", event => {
 
   const isEditing = editingEventId !== null;
 
-  // IMPORTANT:
-  // Keep recurrence when passing validated data.
   const eventData = {
     ...validation.data,
     recurrence: input.recurrence
@@ -718,8 +707,6 @@ eventForm.addEventListener("submit", event => {
       return;
     }
 
-    // IMPORTANT:
-    // Use eventData here too, not validation.data.
     result = isEditing
       ? editEvent(editingEventId, eventData, {
           allowOverlap: true
@@ -746,10 +733,6 @@ eventForm.addEventListener("submit", event => {
       : "Event added successfully!"
     : "Event changed, but browser storage failed.";
 });
-
-// =====================================================
-// EVENT EDIT / DELETE
-// =====================================================
 
 eventList.addEventListener("click", event => {
   const button = event.target.closest(
@@ -795,7 +778,6 @@ eventList.addEventListener("click", event => {
         String(currentEvent.priority);
     }
 
-    // Restore the saved recurrence settings.
     fillRecurrenceFields(currentEvent.recurrence);
 
     showErrors(eventForm, {});
@@ -835,9 +817,6 @@ eventList.addEventListener("click", event => {
   }
 });
 
-// =====================================================
-// UPCOMING RECURRING EVENTS
-// =====================================================
 
 function localDateOnly(date) {
   const pad = value => String(value).padStart(2, "0");
@@ -901,7 +880,6 @@ function renderOccurrences() {
       "edit-occurrence"
     );
 
-    // Editing a single occurrence is not implemented yet.
     editButton.disabled = true;
 
     const deleteButton = createActionButton(
@@ -918,10 +896,6 @@ function renderOccurrences() {
 
 subscribe(renderOccurrences);
 renderOccurrences();
-
-// =====================================================
-// OCCURRENCE ACTIONS
-// =====================================================
 
 function askOccurrenceScope() {
   return new Promise(resolve => {
@@ -995,10 +969,6 @@ if (occurrenceList) {
   });
 }
 
-
-
-// Calendar
-
 const calendarElement = document.querySelector(
   "#weekly-calendar"
 );
@@ -1018,41 +988,22 @@ const CALENDAR_END_HOUR = 24;
 const HOUR_HEIGHT = 60;
 
 function renderCalendar() {
+  if (!calendarElement || !calendarWeekLabel) return;
+
   const days = getWeekDays(selectedWeekStart);
+  const state = getState();
 
-  
-const state = getState();
-
-const studyBlocks = state.scheduleBlocks.map(block => {
-  const startDate = new Date(block.start);
-  const endDate = new Date(block.end);
-
-  const toLocal = date => {
-    const pad = n => String(n).padStart(2, "0");
-
-    return (
-      `${date.getFullYear()}-` +
-      `${pad(date.getMonth() + 1)}-` +
-      `${pad(date.getDate())}T` +
-      `${pad(date.getHours())}:` +
-      `${pad(date.getMinutes())}`
-    );
-  };
-
-  return {
-    ...block,
-    type: "study",
-    start: toLocal(startDate),
-    end: toLocal(endDate),
-    recurrence: null
-  };
-});
-
-const events = getWeekEvents(
-  [...state.events, ...studyBlocks],
-  selectedWeekStart
-);
-
+  const events = getWeekEvents(
+    [
+      ...state.events,
+      ...state.scheduleBlocks.map(block => ({
+        ...block,
+        type: "study",
+        recurrence: null
+      }))
+    ],
+    selectedWeekStart
+  );
 
   calendarElement.replaceChildren();
 
@@ -1151,7 +1102,6 @@ const events = getWeekEvents(
       };
     });
 
-    // Allocate overlapping events to separate columns.
     segments.sort((a, b) =>
       a.start - b.start || a.end - b.end
     );
@@ -1251,6 +1201,8 @@ const events = getWeekEvents(
 }
 
 function showCalendarEventDetails(event) {
+  if (!calendarDetails) return;
+
   calendarDetails.hidden = false;
   calendarDetails.replaceChildren();
 
@@ -1273,7 +1225,7 @@ function showCalendarEventDetails(event) {
 }
 
 document.querySelector("#calendar-prev")
-  .addEventListener("click", () => {
+  ?.addEventListener("click", () => {
     selectedWeekStart.setDate(
       selectedWeekStart.getDate() - 7
     );
@@ -1281,7 +1233,7 @@ document.querySelector("#calendar-prev")
   });
 
 document.querySelector("#calendar-next")
-  .addEventListener("click", () => {
+  ?.addEventListener("click", () => {
     selectedWeekStart.setDate(
       selectedWeekStart.getDate() + 7
     );
@@ -1289,7 +1241,7 @@ document.querySelector("#calendar-next")
   });
 
 document.querySelector("#calendar-today")
-  .addEventListener("click", () => {
+  ?.addEventListener("click", () => {
     selectedWeekStart = getWeekStart();
     renderCalendar();
   });
@@ -1298,9 +1250,9 @@ subscribe(renderCalendar);
 renderCalendar();
 
 
-
-// Smart Planner
-
+const plannerSection = document.querySelector(
+  "#smart-planner-section"
+);
 
 const generatePlanButton = document.querySelector(
   "#generate-plan-button"
@@ -1318,6 +1270,10 @@ const plannerStatus = document.querySelector(
   "#planner-status"
 );
 
+const plannerSummary = document.querySelector(
+  "#planner-summary"
+);
+
 const plannerBlockList = document.querySelector(
   "#planner-block-list"
 );
@@ -1329,101 +1285,439 @@ const plannerUnscheduledList = document.querySelector(
 let proposedPlan = null;
 
 function formatPlanTime(value) {
-  return new Date(value).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short"
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) {
+    return String(value);
+  }
+
+  return date.toLocaleString("en-GB", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
   });
 }
 
 function renderPlannerResult(plan) {
+  if (!plannerSummary || !plannerBlockList ||
+      !plannerUnscheduledList) {
+    return;
+  }
+
+  plannerSummary.textContent =
+    `Scheduled: ${plan.scheduledMinutes} minutes | ` +
+    `Blocks: ${plan.blocks.length} | ` +
+    `Unscheduled tasks: ${plan.unscheduled.length}`;
+
   plannerBlockList.replaceChildren();
   plannerUnscheduledList.replaceChildren();
 
+  if (plan.blocks.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No study blocks generated.";
+    plannerBlockList.append(empty);
+  }
+
   for (const block of plan.blocks) {
     const card = document.createElement("article");
-    card.className = "planner-block";
+    card.className = "task-card";
 
-    const title = document.createElement("strong");
+    const title = document.createElement("h4");
     title.textContent = block.title;
-
-    const time = document.createElement("p");
-    time.textContent =
-      `${formatPlanTime(block.start)} — ` +
-      `${formatPlanTime(block.end)}`;
 
     const duration = document.createElement("p");
     duration.textContent =
-      `Duration: ${block.durationMinutes} minutes`;
+      `${formatPlanTime(block.start)} — ` +
+      `${formatPlanTime(block.end)} | ` +
+      `${block.durationMinutes} minutes`;
 
-    card.append(title, time, duration);
+    const lockLabel = document.createElement("label");
+    const lockCheckbox = document.createElement("input");
+
+    lockCheckbox.type = "checkbox";
+    lockCheckbox.checked = block.locked === true;
+
+    lockCheckbox.addEventListener("change", () => {
+      block.locked = lockCheckbox.checked;
+    });
+
+    lockLabel.append(lockCheckbox, " Lock block");
+
+    card.append(title, duration, lockLabel);
     plannerBlockList.append(card);
   }
 
-  for (const task of plan.unscheduled) {
-    const card = document.createElement("article");
-    card.className = "planner-unscheduled";
+  if (plan.unscheduled.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "All tasks scheduled.";
+    plannerUnscheduledList.append(empty);
+  }
 
-    const title = document.createElement("strong");
-    title.textContent = task.title;
+  for (const item of plan.unscheduled) {
+    const card = document.createElement("article");
+    card.className = "task-card";
+
+    const title = document.createElement("h4");
+    title.textContent = item.title;
 
     const details = document.createElement("p");
     details.textContent =
-      `${task.remainingMinutes} minutes remaining. ` +
-      task.reason;
+      `${item.remainingMinutes} minutes remaining. ` +
+      `${item.reason}`;
 
     card.append(title, details);
     plannerUnscheduledList.append(card);
   }
 }
 
-generatePlanButton.addEventListener("click", () => {
-  proposedPlan = generateStudyPlan(getState());
+function resetPlannerPreview() {
+  proposedPlan = null;
 
-  renderPlannerResult(proposedPlan);
-
-  savePlanButton.disabled =
-    proposedPlan.blocks.length === 0;
-
-  plannerStatus.textContent =
-    `Scheduled ${proposedPlan.scheduledMinutes} minutes ` +
-    `in ${proposedPlan.blocks.length} blocks.`;
-});
-
-savePlanButton.addEventListener("click", () => {
-  if (!proposedPlan) return;
-
-  const result = updateState(data => {
-    data.scheduleBlocks = [...proposedPlan.blocks];
-  });
-
-  plannerStatus.textContent = result
-    ? "Plan saved successfully."
-    : "Unable to save plan.";
-
-  if (result) {
-    proposedPlan = null;
+  if (savePlanButton) {
     savePlanButton.disabled = true;
   }
-});
 
-clearPlanButton.addEventListener("click", () => {
-  const confirmed = window.confirm(
-    "Clear all saved study blocks?"
+  if (plannerSummary) {
+    plannerSummary.textContent = "";
+  }
+
+  plannerBlockList?.replaceChildren();
+  plannerUnscheduledList?.replaceChildren();
+}
+
+if (generatePlanButton) {
+  generatePlanButton.addEventListener("click", () => {
+    try {
+      proposedPlan = generateStudyPlan(getState());
+
+      renderPlannerResult(proposedPlan);
+
+      if (savePlanButton) {
+        savePlanButton.disabled =
+          proposedPlan.blocks.length === 0;
+      }
+
+      if (plannerStatus) {
+        plannerStatus.textContent =
+          "Plan generated. Review before saving.";
+      }
+    } catch (error) {
+      resetPlannerPreview();
+
+      if (plannerStatus) {
+        plannerStatus.textContent =
+          `Unable to generate plan: ${error.message}`;
+      }
+    }
+  });
+}
+
+if (savePlanButton) {
+  savePlanButton.addEventListener("click", () => {
+    if (!proposedPlan) return;
+
+    const now = Date.now();
+    const current = getState();
+
+    const preserved = current.scheduleBlocks.filter(block =>
+      isProtectedBlock(block) ||
+      new Date(block.start).getTime() < now
+    );
+
+    const newBlocks = proposedPlan.blocks.filter(block =>
+      !preserved.some(existing =>
+        existing.taskId === block.taskId &&
+        existing.start === block.start &&
+        existing.end === block.end
+      )
+    );
+
+    const allBlocks = [...preserved, ...newBlocks];
+
+    const hasConflict = newBlocks.some(block =>
+      preserved.some(existing =>
+        new Date(block.start) < new Date(existing.end) &&
+        new Date(existing.start) < new Date(block.end)
+      )
+    );
+
+    if (hasConflict) {
+      if (plannerStatus) {
+        plannerStatus.textContent =
+          "Plan conflicts with protected blocks. Use Replan.";
+      }
+      return;
+    }
+
+    const saved = updateState(data => {
+      data.scheduleBlocks = allBlocks;
+    });
+
+    if (plannerStatus) {
+      plannerStatus.textContent = saved
+        ? "Study plan saved successfully."
+        : "Plan changed, but browser storage failed.";
+    }
+
+    resetPlannerPreview();
+  });
+}
+
+if (clearPlanButton) {
+  clearPlanButton.addEventListener("click", () => {
+    const current = getState();
+    const now = Date.now();
+
+    const removable = current.scheduleBlocks.filter(block =>
+      !isProtectedBlock(block) &&
+      new Date(block.start).getTime() >= now
+    );
+
+    if (removable.length === 0) {
+      if (plannerStatus) {
+        plannerStatus.textContent =
+          "No removable future blocks.";
+      }
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Remove ${removable.length} planned blocks?`
+    );
+
+    if (!confirmed) return;
+
+    const saved = updateState(data => {
+      data.scheduleBlocks = data.scheduleBlocks.filter(block =>
+        isProtectedBlock(block) ||
+        new Date(block.start).getTime() < now
+      );
+    });
+
+    if (plannerStatus) {
+      plannerStatus.textContent = saved
+        ? "Future study blocks cleared."
+        : "Blocks changed, but browser storage failed.";
+    }
+
+    resetPlannerPreview();
+  });
+}
+
+const savedBlockControls = document.querySelector(
+  "#saved-block-controls"
+);
+
+function renderSavedBlockControls() {
+  if (!savedBlockControls) return;
+
+  savedBlockControls.replaceChildren();
+
+  const blocks = [...getState().scheduleBlocks].sort(
+    (a, b) => a.start.localeCompare(b.start)
   );
 
-  if (!confirmed) return;
+  if (blocks.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No saved study blocks.";
+    savedBlockControls.append(empty);
+    return;
+  }
 
-  const result = updateState(data => {
-    data.scheduleBlocks = [];
+  for (const block of blocks) {
+    const row = document.createElement("div");
+    row.className = "saved-block-row";
+
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.checked = block.locked === true;
+    checkbox.disabled = block.status === "completed";
+
+    checkbox.addEventListener("change", () => {
+      updateState(data => {
+        const target = data.scheduleBlocks.find(
+          item => item.id === block.id
+        );
+
+        if (target) {
+          target.locked = checkbox.checked;
+        }
+      });
+    });
+
+    label.append(
+      checkbox,
+      ` ${block.title} — ${formatPlanTime(block.start)}`
+    );
+
+    row.append(label);
+    savedBlockControls.append(row);
+  }
+}
+
+subscribe(renderSavedBlockControls);
+renderSavedBlockControls();
+
+const replanButton = document.querySelector(
+  "#replan-button"
+);
+
+const applyReplanButton = document.querySelector(
+  "#apply-replan-button"
+);
+
+const cancelReplanButton = document.querySelector(
+  "#cancel-replan-button"
+);
+
+const replanPreviewElement = document.querySelector(
+  "#replan-preview"
+);
+
+let pendingReplan = null;
+let replanSource = null;
+
+function setReplanButtons(active) {
+  if (applyReplanButton) {
+    applyReplanButton.disabled = !active;
+  }
+
+  if (cancelReplanButton) {
+    cancelReplanButton.disabled = !active;
+  }
+}
+
+function addPreviewSection(title, blocks) {
+  if (!replanPreviewElement) return;
+
+  const section = document.createElement("section");
+
+  const heading = document.createElement("h4");
+  heading.textContent = `${title} (${blocks.length})`;
+  section.append(heading);
+
+  if (blocks.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "None";
+    section.append(empty);
+  }
+
+  for (const block of blocks) {
+    const item = document.createElement("p");
+    item.className = "replan-item";
+
+    item.textContent =
+      `${block.title}: ` +
+      `${formatPlanTime(block.start)} — ` +
+      `${formatPlanTime(block.end)}`;
+
+    section.append(item);
+  }
+
+  replanPreviewElement.append(section);
+}
+
+function showReplanPreview(preview) {
+  if (!replanPreviewElement) return;
+
+  replanPreviewElement.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Replanning Preview";
+  replanPreviewElement.append(heading);
+
+  addPreviewSection("Preserved Blocks", preview.preserved);
+  addPreviewSection("New Blocks", preview.added);
+  addPreviewSection("Removed Blocks", preview.removed);
+
+  const warning = document.createElement("p");
+  warning.textContent =
+    `${preview.unscheduled.length} tasks ` +
+    "have unscheduled work.";
+
+  replanPreviewElement.append(warning);
+}
+
+if (replanButton) {
+  replanButton.addEventListener("click", () => {
+    try {
+      const source = getState();
+
+      pendingReplan = buildReplanPreview(source);
+      replanSource = JSON.stringify(source);
+
+      showReplanPreview(pendingReplan);
+      setReplanButtons(true);
+
+      if (plannerStatus) {
+        plannerStatus.textContent =
+          "Review the changes before applying them.";
+      }
+    } catch (error) {
+      pendingReplan = null;
+      replanSource = null;
+      setReplanButtons(false);
+
+      if (plannerStatus) {
+        plannerStatus.textContent =
+          `Unable to replan: ${error.message}`;
+      }
+    }
   });
+}
 
-  proposedPlan = null;
-  savePlanButton.disabled = true;
+if (applyReplanButton) {
+  applyReplanButton.addEventListener("click", () => {
+    if (!pendingReplan) return;
 
-  plannerBlockList.replaceChildren();
-  plannerUnscheduledList.replaceChildren();
+    if (JSON.stringify(getState()) !== replanSource) {
+      if (plannerStatus) {
+        plannerStatus.textContent =
+          "Data changed. Generate a new preview.";
+      }
 
-  plannerStatus.textContent = result
-    ? "Saved plan cleared."
-    : "Unable to clear saved plan.";
-});
+      pendingReplan = null;
+      replanSource = null;
+      setReplanButtons(false);
+      replanPreviewElement?.replaceChildren();
+      return;
+    }
+
+    const saved = updateState(data => {
+      data.scheduleBlocks = pendingReplan.blocks;
+    });
+
+    if (plannerStatus) {
+      plannerStatus.textContent = saved
+        ? "Schedule updated successfully."
+        : "Schedule changed, but browser storage failed.";
+    }
+
+    resetPlannerPreview();
+
+    pendingReplan = null;
+    replanSource = null;
+    setReplanButtons(false);
+    replanPreviewElement?.replaceChildren();
+  });
+}
+
+if (cancelReplanButton) {
+  cancelReplanButton.addEventListener("click", () => {
+    pendingReplan = null;
+    replanSource = null;
+
+    setReplanButtons(false);
+    replanPreviewElement?.replaceChildren();
+
+    if (plannerStatus) {
+      plannerStatus.textContent =
+        "Replanning cancelled. Schedule unchanged.";
+    }
+  });
+}
