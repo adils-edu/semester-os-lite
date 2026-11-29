@@ -19,6 +19,14 @@ import {
 } from "./js/tasks.js";
 
 
+import {
+  addEvent,
+  editEvent,
+  deleteEvent
+} from "./js/events.js";
+
+
+
 const statusMessage = document.querySelector("#status-message");
 const dataSummary = document.querySelector("#data-summary");
 
@@ -40,6 +48,20 @@ let editingTaskId = null;
 
 
 const eventForm = document.querySelector("#event-test-form");
+
+
+const eventList = document.querySelector("#event-list");
+
+const eventSubmitButton = document.querySelector(
+  "#event-submit-button"
+);
+
+const cancelEventEditButton = document.querySelector(
+  "#cancel-event-edit-button"
+);
+
+let editingEventId = null;
+
 
 
 function renderSummary() {
@@ -264,26 +286,75 @@ cancelEditButton.addEventListener("click", () => {
 });
 
 
+
 eventForm.addEventListener("submit", (event) => {
   event.preventDefault();
 
   const formData = new FormData(eventForm);
-
   const input = Object.fromEntries(formData.entries());
 
-  const result = validateEventInput(input);
+  const validation = validateEventInput(input);
 
-  showErrors(eventForm, result.errors);
+  showErrors(eventForm, validation.errors);
 
-  if (result.isValid) {
-    statusMessage.textContent =
-      "Event data is valid! Not saved yet.";
-
-    console.log("Validated event:", result.data);
-  } else {
+  if (!validation.isValid) {
     statusMessage.textContent =
       "Please correct the event form errors.";
+    return;
   }
+
+  const isEditing = editingEventId !== null;
+
+  let result = isEditing
+    ? editEvent(editingEventId, validation.data)
+    : addEvent(validation.data);
+
+  if (result.code === "conflict") {
+    const conflictNames = result.conflicts
+      .slice(0, 3)
+      .map((item) => item.title)
+      .join(", ");
+
+    const extra = result.conflicts.length > 3
+      ? " and other events"
+      : "";
+
+    const confirmed = window.confirm(
+      `Time conflict with: ${conflictNames}${extra}.\n` +
+      "Save this event anyway?"
+    );
+
+    if (!confirmed) {
+      statusMessage.textContent =
+        "Event not saved: time conflict.";
+      return;
+    }
+
+    result = isEditing
+      ? editEvent(editingEventId, validation.data, {
+          allowOverlap: true
+        })
+      : addEvent(validation.data, {
+          allowOverlap: true
+        });
+  }
+
+  if (!result.ok) {
+    showErrors(eventForm, result.errors ?? {});
+
+    statusMessage.textContent =
+      result.message ?? "Unable to save event.";
+
+    return;
+  }
+
+  resetEventEditor();
+
+  statusMessage.textContent = result.saved
+    ? isEditing
+      ? "Event updated successfully!"
+      : "Event added successfully!"
+    : "Event changed, but browser storage failed.";
 });
 
 
@@ -391,3 +462,239 @@ taskList.addEventListener("click", (event) => {
       : result.message;
   }
 });
+
+
+const eventTypeSelect =
+  eventForm.elements.namedItem("type");
+
+const eventPrioritySelect =
+  eventForm.elements.namedItem("priority");
+
+const eventPriorityField =
+  eventPrioritySelect.closest(".form-field");
+
+function syncEventPriority() {
+  const isFlexible = eventTypeSelect.value === "flexible";
+
+  eventPriorityField.hidden = !isFlexible;
+  eventPrioritySelect.disabled = !isFlexible;
+
+  if (!isFlexible) {
+    eventPrioritySelect.value = "";
+    eventPrioritySelect.setAttribute(
+      "aria-invalid",
+      "false"
+    );
+
+    const errorElement = eventForm.querySelector(
+      '[data-error-for="priority"]'
+    );
+
+    errorElement.textContent = "";
+  }
+}
+
+eventTypeSelect.addEventListener(
+  "change",
+  syncEventPriority
+);
+
+syncEventPriority();
+
+
+function renderEvents() {
+  const events = [...getState().events];
+
+  eventList.replaceChildren();
+
+  if (events.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "No events yet.";
+
+    eventList.append(message);
+    return;
+  }
+
+  events.sort((a, b) =>
+    a.start.localeCompare(b.start)
+  );
+
+  events.forEach((event) => {
+    const card = document.createElement("article");
+
+    card.className = "event-card";
+    card.dataset.eventId = event.id;
+
+    const title = document.createElement("h4");
+    title.textContent = event.title;
+
+    const type = document.createElement("p");
+
+    type.textContent = event.type === "fixed"
+      ? "Type: Fixed"
+      : `Type: Flexible | Priority: ${event.priority}`;
+
+    const time = document.createElement("p");
+
+    time.textContent =
+      `Start: ${event.start.replace("T", " ")} | ` +
+      `End: ${event.end.replace("T", " ")}`;
+
+    const actions = document.createElement("div");
+    actions.className = "event-actions";
+
+    const editButton = createActionButton(
+      "Edit",
+      "edit"
+    );
+
+    const deleteButton = createActionButton(
+      "Delete",
+      "delete"
+    );
+
+    actions.append(editButton, deleteButton);
+
+    card.append(title, type, time);
+
+    const hasConflict = events.some((other) => {
+      return (
+        other.id !== event.id &&
+        event.start < other.end &&
+        other.start < event.end
+      );
+    });
+
+    if (hasConflict) {
+      const warning = document.createElement("p");
+
+      warning.className = "event-warning";
+      warning.textContent =
+        "Warning: overlaps with another event.";
+
+      card.append(warning);
+    }
+
+    card.append(actions);
+    eventList.append(card);
+  });
+}
+
+
+subscribe(renderEvents);
+
+renderEvents();
+
+
+function resetEventEditor() {
+  editingEventId = null;
+
+  eventForm.reset();
+
+  showErrors(eventForm, {});
+
+  eventSubmitButton.textContent = "Add Event";
+  cancelEventEditButton.hidden = true;
+
+  syncEventPriority();
+}
+
+
+cancelEventEditButton.addEventListener("click", () => {
+  resetEventEditor();
+
+  statusMessage.textContent = "Event editing cancelled.";
+});
+
+
+eventList.addEventListener("click", (event) => {
+  const button = event.target.closest(
+    "button[data-action]"
+  );
+
+  if (!button) {
+    return;
+  }
+
+  const card = button.closest("[data-event-id]");
+
+  if (!card) {
+    return;
+  }
+
+  const eventId = card.dataset.eventId;
+  const action = button.dataset.action;
+
+  const currentEvent = getState().events.find(
+    (item) => item.id === eventId
+  );
+
+  if (!currentEvent) {
+    statusMessage.textContent = "Event not found.";
+    return;
+  }
+
+  // Edit
+  if (action === "edit") {
+    editingEventId = eventId;
+
+    eventForm.elements.namedItem("title").value =
+      currentEvent.title;
+
+    eventForm.elements.namedItem("type").value =
+      currentEvent.type;
+
+    eventForm.elements.namedItem("start").value =
+      currentEvent.start;
+
+    eventForm.elements.namedItem("end").value =
+      currentEvent.end;
+
+    syncEventPriority();
+
+    if (currentEvent.type === "flexible") {
+      eventPrioritySelect.value =
+        String(currentEvent.priority);
+    }
+
+    showErrors(eventForm, {});
+
+    eventSubmitButton.textContent = "Save Changes";
+    cancelEventEditButton.hidden = false;
+
+    eventForm.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+    statusMessage.textContent =
+      `Editing event: ${currentEvent.title}`;
+
+    return;
+  }
+
+  // Delete
+  if (action === "delete") {
+    const confirmed = window.confirm(
+      `Delete event "${currentEvent.title}"?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    const result = deleteEvent(eventId);
+
+    if (result.ok && editingEventId === eventId) {
+      resetEventEditor();
+    }
+
+    statusMessage.textContent = result.ok
+      ? result.saved
+        ? "Event deleted successfully!"
+        : "Event deleted, but browser storage failed."
+      : result.message;
+  }
+});
+
+
