@@ -602,3 +602,31 @@ form button {
     right: auto;
   }
 }
+
+
+#google-calendar-section {
+  margin: 24px 0;
+  padding: 20px;
+  background-color: white;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+}
+
+.google-calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+#google-auth-status {
+  font-size: 14px;
+  color: #475467;
+}
+
+#google-connect[hidden],
+#google-disconnect[hidden] {
+  display: none;
+}
+
