@@ -26,6 +26,12 @@ import {
 } from "./js/events.js";
 
 
+import {
+  createRecurrenceRule,
+  expandRecurringEvent
+} from "./js/recurrence.js";
+
+
 
 const statusMessage = document.querySelector("#status-message");
 const dataSummary = document.querySelector("#data-summary");

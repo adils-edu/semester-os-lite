@@ -199,6 +199,105 @@ Assignment: Midterm2 project
   </div>
 
   
+<fieldset id="recurrence-settings">
+  <legend>Repeat</legend>
+
+  <div class="form-field">
+    <label for="event-repeat">Repeat</label>
+
+    <select id="event-repeat" name="repeat">
+      <option value="none">Does not repeat</option>
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option>
+      <option value="yearly">Yearly</option>
+      <option value="custom">Custom</option>
+    </select>
+  </div>
+
+  <div id="recurrence-options" hidden>
+
+    <div class="form-field">
+      <label for="repeat-interval">Repeat every</label>
+
+      <input
+        id="repeat-interval"
+        type="number"
+        min="1"
+        max="999"
+        step="1"
+        value="1"
+      >
+    </div>
+
+    <div class="form-field">
+      <label for="repeat-unit">Unit</label>
+
+      <select id="repeat-unit">
+        <option value="daily">Days</option>
+        <option value="weekly">Weeks</option>
+        <option value="monthly">Months</option>
+        <option value="yearly">Years</option>
+      </select>
+    </div>
+
+    <fieldset id="repeat-weekdays" hidden>
+      <legend>Repeat on</legend>
+
+      <label><input type="checkbox" value="1"> Mon</label>
+      <label><input type="checkbox" value="2"> Tue</label>
+      <label><input type="checkbox" value="3"> Wed</label>
+      <label><input type="checkbox" value="4"> Thu</label>
+      <label><input type="checkbox" value="5"> Fri</label>
+      <label><input type="checkbox" value="6"> Sat</label>
+      <label><input type="checkbox" value="7"> Sun</label>
+    </fieldset>
+
+    <div class="form-field">
+      <label for="repeat-end-type">Ends</label>
+
+      <select id="repeat-end-type">
+        <option value="never">Never</option>
+        <option value="until">On date</option>
+        <option value="count">After occurrences</option>
+      </select>
+    </div>
+
+    <div
+      class="form-field"
+      id="repeat-until-field"
+      hidden
+    >
+      <label for="repeat-until">End date</label>
+      <input id="repeat-until" type="date">
+    </div>
+
+    <div
+      class="form-field"
+      id="repeat-count-field"
+      hidden
+    >
+      <label for="repeat-count">Occurrences</label>
+
+      <input
+        id="repeat-count"
+        type="number"
+        min="1"
+        step="1"
+        value="10"
+      >
+    </div>
+
+  </div>
+</fieldset>
+
+<p
+  id="recurrence-error"
+  class="field-error"
+  aria-live="polite"
+></p>
+
+
 <button id="event-submit-button" type="submit">
   Add Event
 </button>
