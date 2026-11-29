@@ -40,8 +40,8 @@ export function connectGoogleCalendar() {
     };
 
     tokenClient.requestAccessToken({
-      prompt: "consent"
-    });
+  prompt: ""
+});
   });
 }
 
