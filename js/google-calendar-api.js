@@ -1,5 +1,5 @@
 
-import { getGoogleAccessToken } from "./google-auth.js";
+import { getGoogleAccessToken, invalidateGoogleToken } from "./google-auth.js";
 
 async function googleGet(path, parameters = {}) {
   const token = getGoogleAccessToken();
@@ -19,6 +19,7 @@ async function googleGet(path, parameters = {}) {
   });
 
   if (response.status === 401) {
+    invalidateGoogleToken(token);
     throw new Error("Google access expired. Disconnect and connect again.");
   }
 

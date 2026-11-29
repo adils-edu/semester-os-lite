@@ -1,6 +1,6 @@
 
 import { getGoogleCalendars, getGoogleEvents } from "./google-calendar-api.js";
-import { isGoogleConnected } from "./google-auth.js";
+import { isGoogleConnected, getGoogleAccessToken } from "./google-auth.js";
 import { getState, updateState } from "./state.js";
 import { createEvent } from "./data.js";
 import { validateEventInput } from "./validation.js";
@@ -118,6 +118,7 @@ export function setupGoogleCalendarImport() {
   const bulkPriority = byId("google-import-bulk-priority");
   const applyBulk = byId("google-import-apply-bulk");
   let pending = [];
+  let previewRequest = 0;
 
   const today = new Date();
   const monthLater = new Date(today);
@@ -128,6 +129,7 @@ export function setupGoogleCalendarImport() {
   const message = text => { status.textContent = text; };
 
   function resetPreview() {
+    previewRequest++;
     pending = [];
     previewList.replaceChildren();
     previewSection.hidden = true;
@@ -151,9 +153,11 @@ export function setupGoogleCalendarImport() {
     calendar.replaceChildren();
     calendar.disabled = true;
     fetchEvents.disabled = true;
+    const token = getGoogleAccessToken();
     message("Loading calendars...");
     try {
       const calendars = await getGoogleCalendars();
+      if (getGoogleAccessToken() !== token) return;
       calendar.replaceChildren();
       for (const item of calendars) {
         calendar.add(new Option(
@@ -323,10 +327,12 @@ export function setupGoogleCalendarImport() {
     }
     fetchEvents.disabled = true;
     resetPreview();
+    const request = previewRequest;
     message("Loading Google events...");
     try {
       const { from, to } = timeRange(period.value, fromInput, toInput);
       const result = await getGoogleEvents(calendar.value, from, to);
+      if (request !== previewRequest || !isGoogleConnected()) return;
       if (result.events.length > 300) {
         throw new Error("More than 300 events found. Choose a shorter period.");
       }
@@ -334,7 +340,7 @@ export function setupGoogleCalendarImport() {
       if (pending.length) renderPreview();
       message(`${pending.length} events loaded; ${result.skipped} unsupported events skipped.`);
     } catch (error) {
-      message(error.message);
+      if (request === previewRequest) message(error.message);
     } finally {
       fetchEvents.disabled = !calendar.value;
     }
@@ -360,6 +366,8 @@ export function setupGoogleCalendarImport() {
         if (state.events.some(other => duplicate(candidate, other))) continue;
         state.events.push({
           ...createEvent(candidate),
+          allDay: candidate.allDay &&
+            candidate.start.endsWith("T00:00") && candidate.end.endsWith("T00:00"),
           googleCalendarId: candidate.googleCalendarId,
           googleEventId: candidate.googleEventId,
           googleRecurringEventId: candidate.googleRecurringEventId,
@@ -367,10 +375,10 @@ export function setupGoogleCalendarImport() {
         });
       }
     });
-    resetPreview();
+    if (saved) resetPreview();
     message(saved
       ? `${accepted.length} events imported. ${duplicates} duplicates skipped.`
-      : "Events changed, but browser storage failed. Export a JSON backup before leaving.");
+      : "Browser storage failed. Events were not imported.");
   });
 
   cancelButton.addEventListener("click", () => {

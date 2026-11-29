@@ -294,13 +294,15 @@ taskForm.addEventListener("submit", event => {
     return;
   }
 
-  resetTaskEditor();
+  if (!result.saved) {
+    statusMessage.textContent = "Browser storage failed. Your task was not saved.";
+    return;
+  }
 
-  statusMessage.textContent = result.saved
-    ? isEditing
-      ? "Task updated successfully!"
-      : "Task added successfully!"
-    : "Task changed, but browser storage failed.";
+  resetTaskEditor();
+  statusMessage.textContent = isEditing
+    ? "Task updated successfully!"
+    : "Task added successfully!";
 });
 
 cancelEditButton.addEventListener("click", () => {
@@ -372,7 +374,7 @@ taskList.addEventListener("click", event => {
     statusMessage.textContent = result.ok
       ? result.saved
         ? "Task deleted successfully!"
-        : "Task deleted, but browser storage failed."
+        : "Browser storage failed. Changes were not saved."
       : result.message;
 
     return;
@@ -393,7 +395,7 @@ taskList.addEventListener("click", event => {
     statusMessage.textContent = result.ok
       ? result.saved
         ? "Task progress updated!"
-        : "Progress changed, but browser storage failed."
+        : "Browser storage failed. Changes were not saved."
       : result.message;
   }
 });
@@ -752,13 +754,15 @@ eventForm.addEventListener("submit", event => {
     return;
   }
 
-  resetEventEditor();
+  if (!result.saved) {
+    statusMessage.textContent = "Browser storage failed. Your event was not saved.";
+    return;
+  }
 
-  statusMessage.textContent = result.saved
-    ? isEditing
-      ? "Event updated successfully!"
-      : "Event added successfully!"
-    : "Event changed, but browser storage failed.";
+  resetEventEditor();
+  statusMessage.textContent = isEditing
+    ? "Event updated successfully!"
+    : "Event added successfully!";
 });
 
 eventList.addEventListener("click", event => {
@@ -839,7 +843,7 @@ eventList.addEventListener("click", event => {
     statusMessage.textContent = result.ok
       ? result.saved
         ? "Event deleted successfully!"
-        : "Event deleted, but browser storage failed."
+        : "Browser storage failed. Changes were not saved."
       : result.message;
   }
 });
@@ -987,7 +991,7 @@ document.querySelector("#occurrence-edit-cancel")
     activeOccurrence = null;
   });
 
-occurrenceEditForm.addEventListener("submit", event => {
+occurrenceEditForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   if (!activeOccurrence) return;
@@ -1010,18 +1014,22 @@ occurrenceEditForm.addEventListener("submit", event => {
     return;
   }
 
-  const result = editOccurrence(
-    activeOccurrence.seriesId,
-    activeOccurrence.originalStart,
-    changes,
-    "single"
-  );
+  const { seriesId, originalStart } = activeOccurrence;
+  const scope = await askOccurrenceScope();
+  if (!scope) return;
 
-  if (!result.ok) {
+  let result = editOccurrence(seriesId, originalStart, changes, scope);
+  if (result.code === "conflict" && window.confirm(
+    "This change overlaps other events. Save anyway?"
+  )) {
+    result = editOccurrence(seriesId, originalStart, changes, scope, { allowOverlap: true });
+  }
+
+  if (!result.ok || !result.saved) {
     occurrenceEditError.textContent =
       result.message ||
       Object.values(result.errors ?? {}).join(" ") ||
-      "Unable to update event.";
+      (result.ok ? "Browser storage failed. Try saving again." : "Unable to update event.");
 
     return;
   }
@@ -1029,14 +1037,12 @@ occurrenceEditForm.addEventListener("submit", event => {
   occurrenceEditDialog.close();
   activeOccurrence = null;
 
-  statusMessage.textContent = result.saved
-    ? "Occurrence updated successfully."
-    : "Event changed, but browser storage failed.";
+  statusMessage.textContent = "Occurrence updated successfully.";
 });
 
 function askOccurrenceScope() {
   return new Promise(resolve => {
-    if (!occurrenceDialog) {
+    if (!occurrenceDialog || occurrenceDialog.open) {
       resolve(null);
       return;
     }
@@ -1066,6 +1072,7 @@ function askOccurrenceScope() {
       { once: true }
     );
 
+    occurrenceDialog.returnValue = "";
     occurrenceDialog.showModal();
   });
 }
@@ -1103,7 +1110,7 @@ if (occurrenceList) {
       statusMessage.textContent = result.ok
         ? result.saved
           ? "Recurring event updated."
-          : "Event changed, but browser storage failed."
+          : "Browser storage failed. Changes were not saved."
         : result.message;
 
       return;
@@ -1475,6 +1482,12 @@ const plannerUnscheduledList = document.querySelector(
 );
 
 let proposedPlan = null;
+let proposedPlanSource = null;
+
+function plannerSource({ tasks, events, settings, scheduleBlocks }) {
+  const { weatherCity, ...plannerSettings } = settings;
+  return JSON.stringify({ tasks, events, settings: plannerSettings, scheduleBlocks });
+}
 
 function formatPlanTime(value) {
   const date = new Date(value);
@@ -1567,6 +1580,7 @@ function renderPlannerResult(plan) {
 
 function resetPlannerPreview() {
   proposedPlan = null;
+  proposedPlanSource = null;
 
   if (savePlanButton) {
     savePlanButton.disabled = true;
@@ -1583,7 +1597,9 @@ function resetPlannerPreview() {
 if (generatePlanButton) {
   generatePlanButton.addEventListener("click", () => {
     try {
-      proposedPlan = generateStudyPlan(getState());
+      const source = getState();
+      proposedPlan = generateStudyPlan(source);
+      proposedPlanSource = plannerSource(source);
 
       renderPlannerResult(proposedPlan);
 
@@ -1613,6 +1629,12 @@ if (savePlanButton) {
 
     const now = Date.now();
     const current = getState();
+
+    if (plannerSource(current) !== proposedPlanSource) {
+      resetPlannerPreview();
+      plannerStatus.textContent = "Data changed. Generate a new plan.";
+      return;
+    }
 
     const preserved = current.scheduleBlocks.filter(block =>
       isProtectedBlock(block) ||
@@ -1651,10 +1673,10 @@ if (savePlanButton) {
     if (plannerStatus) {
       plannerStatus.textContent = saved
         ? "Study plan saved successfully."
-        : "Plan changed, but browser storage failed.";
+        : "Browser storage failed. Changes were not saved.";
     }
 
-    resetPlannerPreview();
+    if (saved) resetPlannerPreview();
   });
 }
 
@@ -1692,7 +1714,7 @@ if (clearPlanButton) {
     if (plannerStatus) {
       plannerStatus.textContent = saved
         ? "Future study blocks cleared."
-        : "Blocks changed, but browser storage failed.";
+        : "Browser storage failed. Changes were not saved.";
     }
 
     resetPlannerPreview();
@@ -1887,9 +1909,10 @@ if (applyReplanButton) {
     if (plannerStatus) {
       plannerStatus.textContent = saved
         ? "Schedule updated successfully."
-        : "Schedule changed, but browser storage failed.";
+        : "Browser storage failed. Changes were not saved.";
     }
 
+    if (!saved) return;
     resetPlannerPreview();
 
     pendingReplan = null;
@@ -1998,7 +2021,7 @@ function setWeatherEditorOpen(open) {
   }
 }
 
-async function loadWeather(city) {
+async function loadWeather(city, { persist = false } = {}) {
   const requestId = ++weatherRequestId;
 
   weatherStatus.textContent = "Loading weather...";
@@ -2008,13 +2031,14 @@ async function loadWeather(city) {
 
     if (requestId !== weatherRequestId) return false;
 
-    weatherForecast = result.forecast;
-
-    updateState(data => {
+    if (persist && !updateState(data => {
       data.settings.weatherCity = city;
-    });
+    })) {
+      weatherStatus.textContent = "Browser storage failed. The city was not changed.";
+      return false;
+    }
 
-    weatherCityLabel.textContent = city;
+    weatherForecast = result.forecast;
 
     weatherStatus.textContent =
       `Weather loaded for ${result.city}, ${result.country}.`;
@@ -2046,7 +2070,7 @@ weatherForm.addEventListener("submit", async event => {
 
   if (!city) return;
 
-  const success = await loadWeather(city);
+  const success = await loadWeather(city, { persist: true });
 
   if (success) {
     setWeatherEditorOpen(false);
@@ -2189,7 +2213,7 @@ settingsForm.addEventListener("submit", event => {
 
   settingsStatus.textContent = saved
     ? "Settings saved successfully."
-    : "Settings changed, but browser storage failed.";
+    : "Browser storage failed. Settings were not saved.";
 });
 
 document.querySelector("#reset-settings")
@@ -2201,16 +2225,18 @@ document.querySelector("#reset-settings")
       };
     });
 
-    renderSettings();
+    if (!saved) {
+      settingsStatus.textContent = "Browser storage failed. Settings were not reset.";
+      return;
+    }
 
     weatherForecast = [];
+    renderTodayWeather();
     renderCalendar();
 
     await loadWeather(defaultSettings.weatherCity);
 
-    settingsStatus.textContent = saved
-      ? "Settings restored to default."
-      : "Settings changed, but browser storage failed.";
+    settingsStatus.textContent = "Settings restored to default.";
   });
 
 renderSettings();
@@ -2262,6 +2288,7 @@ googleConnectButton.addEventListener("click", async () => {
 
   try {
     await connectGoogleCalendar();
+    previousGoogleConnection = isGoogleConnected();
     renderGoogleAuthStatus();
   } catch (error) {
     googleAuthStatus.textContent = error.message;
@@ -2272,11 +2299,20 @@ googleConnectButton.addEventListener("click", async () => {
 
 googleDisconnectButton.addEventListener("click", () => {
   disconnectGoogleCalendar();
+  previousGoogleConnection = false;
   renderGoogleAuthStatus();
 
   document.dispatchEvent(
     new Event("semester-google-disconnected")
   );
+});
+
+document.addEventListener("semester-google-expired", () => {
+  previousGoogleConnection = isGoogleConnected();
+  renderGoogleAuthStatus();
+  googleAuthStatus.textContent = previousGoogleConnection
+    ? "Google write access expired. Authorize export again."
+    : "Google session expired. Please reconnect.";
 });
 
 setupGoogleAuth();
@@ -2342,6 +2378,10 @@ clearCalendarButton.addEventListener("click", () => {
     data.events = [];
     data.scheduleBlocks = [];
   });
+  if (!saved) {
+    clearCalendarStatus.textContent = "Browser storage failed. The calendar was not cleared.";
+    return;
+  }
 
   resetEventEditor();
   resetPlannerPreview();
@@ -2355,9 +2395,8 @@ clearCalendarButton.addEventListener("click", () => {
   calendarDetails.hidden = true;
   calendarDetails.replaceChildren();
 
-  clearCalendarStatus.textContent = saved
-    ? `Calendar cleared. Removed ${eventCount} events and ${blockCount} study blocks.`
-    : "Calendar changed, but browser storage failed.";
+  clearCalendarStatus.textContent =
+    `Calendar cleared. Removed ${eventCount} events and ${blockCount} study blocks.`;
 });
 
 
@@ -2369,6 +2408,7 @@ setInterval(() => {
   if (previousGoogleConnection && !connected) {
     renderGoogleAuthStatus();
 
+    disconnectGoogleCalendar({ revoke: false });
     googleAuthStatus.textContent =
       "Google session expired. Please reconnect.";
 

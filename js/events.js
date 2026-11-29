@@ -49,8 +49,7 @@ function occurrencesFor(event, from, to) {
   }));
 }
 
-function checkConflicts(candidate, excludedId = null) {
-  const state = getState();
+function checkConflicts(candidate, excludedId = null, excludedOccurrenceId = null, existingEvents = getState().events) {
   const conflicts = [];
   let duplicate = false;
 
@@ -60,7 +59,7 @@ function checkConflicts(candidate, excludedId = null) {
 
   horizon.setFullYear(horizon.getFullYear() + 2);
 
-  const endRange = formatLocal(horizon);
+  const endRange = candidate.recurrence ? formatLocal(horizon) : candidate.end;
 
   const candidates = candidate.recurrence
     ? expandRecurringEvent(
@@ -70,7 +69,7 @@ function checkConflicts(candidate, excludedId = null) {
       )
     : [candidate];
 
-  for (const event of state.events) {
+  for (const event of existingEvents) {
     if (event.id === excludedId) continue;
 
     const existing = occurrencesFor(
@@ -81,6 +80,7 @@ function checkConflicts(candidate, excludedId = null) {
 
     for (const a of candidates) {
       for (const b of existing) {
+        if (b.id === excludedOccurrenceId) continue;
         if (sameEvent(a, b)) {
           duplicate = true;
         } else if (overlaps(a, b)) {
@@ -154,9 +154,15 @@ export function editEvent(
   const candidate = {
     ...original,
     ...input,
-    recurrence: input.recurrence ?? null,
-    recurrenceExceptions: []
+    recurrence: input.recurrence ?? null
   };
+  if (candidate.recurrence) {
+    const exceptions = original.recurrenceExceptions ?? [];
+    candidate.recurrenceExceptions = remapExceptions(exceptions, original, candidate);
+    if (!candidate.recurrenceExceptions) return incompatibleExceptions();
+  } else {
+    candidate.recurrenceExceptions = [];
+  }
 
   const issue = checkConflicts(candidate, eventId);
 
@@ -176,7 +182,9 @@ export function editEvent(
       end: input.end,
       priority: input.priority,
       recurrence: input.recurrence ?? null,
-      recurrenceExceptions: [],
+      recurrenceExceptions: candidate.recurrenceExceptions,
+      allDay: original.allDay === true &&
+        input.start.endsWith("T00:00") && input.end.endsWith("T00:00"),
       updatedAt: new Date().toISOString()
     });
   });
@@ -223,6 +231,10 @@ export function deleteOccurrence(
     return { ok: false, message: "Invalid scope." };
   }
 
+  if (!findOccurrence(series, originalStart)) {
+    return { ok: false, message: "Occurrence not found." };
+  }
+
   const saved = updateState(data => {
     const event = data.events.find(
       item => item.id === seriesId
@@ -239,22 +251,12 @@ export function deleteOccurrence(
         type: "cancelled"
       });
     } else {
-      const previous = new Date(originalStart);
-      previous.setDate(previous.getDate() - 1);
-
-      const cutoff = formatLocal(previous).slice(0, 10);
-
-      event.recurrence = {
-        ...event.recurrence,
-        endType: "until",
-        until: cutoff,
-        count: null
-      };
-
-      event.recurrenceExceptions =
-        event.recurrenceExceptions.filter(
-          item => item.originalStart < originalStart
-        );
+      const preceding = truncateSeries(event, originalStart);
+      if (!preceding) {
+        data.events = data.events.filter(item => item.id !== seriesId);
+        return;
+      }
+      Object.assign(event, preceding);
     }
 
     event.updatedAt = new Date().toISOString();
@@ -263,11 +265,77 @@ export function deleteOccurrence(
   return { ok: true, saved };
 }
 
+function truncateSeries(series, originalStart) {
+  const previous = parseLocal(originalStart);
+  previous.setDate(previous.getDate() - 1);
+  const until = formatLocal(previous).slice(0, 10);
+  if (until < series.start.slice(0, 10)) return null;
+  return {
+    ...series,
+    recurrence: { ...series.recurrence, endType: "until", until, count: null },
+    recurrenceExceptions: (series.recurrenceExceptions ?? [])
+      .filter(item => item.originalStart < originalStart)
+  };
+}
+
+function wallTime(value) {
+  return Date.parse(`${value}:00Z`);
+}
+
+function shiftLocal(value, delta) {
+  return new Date(wallTime(value) + delta).toISOString().slice(0, 16);
+}
+
+function shiftRule(recurrence, oldDay, newDay) {
+  const delta = wallTime(newDay + "T00:00") - wallTime(oldDay + "T00:00");
+  const dayDelta = delta / 86400000;
+  const rule = { ...recurrence };
+  if (rule.frequency === "weekly") {
+    rule.daysOfWeek = rule.daysOfWeek
+      .map(day => ((day - 1 + dayDelta) % 7 + 7) % 7 + 1)
+      .sort((a, b) => a - b);
+  }
+  if (rule.endType === "until") {
+    rule.until = shiftLocal(rule.until + "T00:00", delta).slice(0, 10);
+  }
+  return rule;
+}
+
+function remapExceptions(exceptions, previous, next) {
+  const delta = wallTime(next.start) - wallTime(previous.start);
+  const unmodified = { ...next, recurrenceExceptions: [] };
+  const mapped = [];
+  for (const exception of exceptions) {
+    const originalStart = shiftLocal(exception.originalStart, delta);
+    if (!findOccurrence(unmodified, originalStart)) return null;
+    mapped.push({ ...exception, originalStart });
+  }
+  return mapped;
+}
+
+function incompatibleExceptions() {
+  return {
+    ok: false,
+    message: "This change would remove existing occurrence edits. Adjust the series rule or edit those occurrences individually."
+  };
+}
+
+function findOccurrence(series, originalStart) {
+  if (!parseLocal(originalStart)) return null;
+  const exception = series.recurrenceExceptions?.find(item =>
+    item.originalStart === originalStart && item.type === "modified"
+  );
+  const day = (exception?.start ?? originalStart).slice(0, 10);
+  return expandRecurringEvent(series, day, day)
+    .find(item => item.originalStart === originalStart);
+}
+
 export function editOccurrence(
   seriesId,
   originalStart,
   changes,
-  scope = "single"
+  scope = "single",
+  { allowOverlap = false } = {}
 ) {
   const series = getState().events.find(
     item => item.id === seriesId
@@ -277,28 +345,31 @@ export function editOccurrence(
     return { ok: false, message: "Series not found." };
   }
 
+  if (!["single", "following", "all"].includes(scope)) {
+    return { ok: false, message: "Invalid scope." };
+  }
+
+  const occurrence = findOccurrence(series, originalStart);
+  if (!occurrence) return { ok: false, message: "Occurrence not found." };
+
+  const invalidChanges = validationResult({ ...occurrence, ...changes });
+  if (invalidChanges) return invalidChanges;
+
   if (scope === "all") {
-    return editEvent(seriesId, {
-      ...series,
-      ...changes
-    });
+    const start = changes.start
+      ? shiftLocal(series.start, wallTime(changes.start) - wallTime(occurrence.start))
+      : series.start;
+    const end = changes.end
+      ? shiftLocal(series.end, wallTime(changes.end) - wallTime(occurrence.end))
+      : series.end;
+    const recurrence = shiftRule(series.recurrence, series.start.slice(0, 10), start.slice(0, 10));
+    return editEvent(seriesId, { ...series, ...changes, start, end, recurrence }, { allowOverlap });
   }
 
   if (scope === "single") {
-    const occurrence = expandRecurringEvent(
-      series,
-      originalStart.slice(0, 10),
-      originalStart.slice(0, 10)
-    ).find(item => item.originalStart === originalStart);
-
-    if (!occurrence) {
-      return { ok: false, message: "Occurrence not found." };
-    }
-
     const updated = { ...occurrence, ...changes };
-    const invalid = validationResult(updated);
-
-    if (invalid) return invalid;
+    const issue = checkConflicts({ ...updated, recurrence: null }, null, occurrence.id);
+    if (issue && (issue.code === "duplicate" || !allowOverlap)) return issue;
 
     const saved = updateState(data => {
       const event = data.events.find(
@@ -324,68 +395,49 @@ export function editOccurrence(
     return { ok: true, saved };
   }
 
-  if (scope === "following") {
-    const occurrence = expandRecurringEvent(
-      series,
-      originalStart.slice(0, 10),
-      originalStart.slice(0, 10)
-    ).find(item => item.originalStart === originalStart);
+  const day = originalStart.slice(0, 10);
+  const originalOccurrence = findOccurrence({ ...series, recurrenceExceptions: [] }, originalStart);
+  if (!originalOccurrence) return incompatibleExceptions();
+  const newSeriesInput = {
+    ...series,
+    ...changes,
+    start: changes.start ?? originalOccurrence.start,
+    end: changes.end ?? originalOccurrence.end
+  };
 
-    if (!occurrence) {
-      return { ok: false, message: "Occurrence not found." };
-    }
+  const invalid = validationResult(newSeriesInput);
+  if (invalid) return invalid;
 
-    const newStart = changes.start ?? occurrence.start;
-    const newEnd = changes.end ?? occurrence.end;
-
-    const newSeriesInput = {
-      ...series,
-      ...changes,
-      start: newStart,
-      end: newEnd
-    };
-
-    const invalid = validationResult(newSeriesInput);
-    if (invalid) return invalid;
-
-    const newSeries = createEvent({
-      ...newSeriesInput,
-      recurrence: {
-        ...series.recurrence,
-        endType: series.recurrence.endType === "count"
-          ? "never"
-          : series.recurrence.endType,
-        count: null
-      }
-    });
-
-    const saved = updateState(data => {
-      const original = data.events.find(
-        item => item.id === seriesId
-      );
-
-      const cutoffDate = new Date(originalStart);
-      cutoffDate.setDate(cutoffDate.getDate() - 1);
-
-      original.recurrence = {
-        ...original.recurrence,
-        endType: "until",
-        until: formatLocal(cutoffDate).slice(0, 10),
-        count: null
-      };
-
-      original.recurrenceExceptions =
-        original.recurrenceExceptions.filter(
-          item => item.originalStart < originalStart
-        );
-
-      original.updatedAt = new Date().toISOString();
-
-      data.events.push(newSeries);
-    });
-
-    return { ok: true, saved, event: newSeries };
+  const recurrence = { ...series.recurrence };
+  if (recurrence.endType === "count") {
+    const preceding = expandRecurringEvent(
+      { ...series, recurrenceExceptions: [] }, series.start.slice(0, 10), day
+    ).filter(item => item.originalStart < originalStart).length;
+    recurrence.count -= preceding;
   }
+  const updatedRule = shiftRule(recurrence, day, newSeriesInput.start.slice(0, 10));
 
-  return { ok: false, message: "Invalid scope." };
+  const newSeries = createEvent({ ...newSeriesInput, recurrence: updatedRule });
+  newSeries.allDay = series.allDay === true &&
+    newSeries.start.endsWith("T00:00") && newSeries.end.endsWith("T00:00");
+  const futureExceptions = (series.recurrenceExceptions ?? [])
+    .filter(item => item.originalStart > originalStart);
+  newSeries.recurrenceExceptions = remapExceptions(futureExceptions, originalOccurrence, newSeries);
+  if (!newSeries.recurrenceExceptions) return incompatibleExceptions();
+
+  const previous = truncateSeries(series, originalStart);
+  const otherEvents = getState().events.filter(item => item.id !== seriesId);
+  if (previous) otherEvents.push(previous);
+  const issue = checkConflicts(newSeries, null, null, otherEvents);
+  if (issue && (issue.code === "duplicate" || !allowOverlap)) return issue;
+
+  const saved = updateState(data => {
+    const index = data.events.findIndex(item => item.id === seriesId);
+    const replacement = previous
+      ? [{ ...previous, updatedAt: new Date().toISOString() }, newSeries]
+      : [newSeries];
+    data.events.splice(index, 1, ...replacement);
+  });
+
+  return { ok: true, saved, event: newSeries };
 }

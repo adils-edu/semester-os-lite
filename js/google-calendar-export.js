@@ -2,6 +2,7 @@
 import { getGoogleCalendars } from "./google-calendar-api.js";
 import {
   getGoogleAccessToken,
+  invalidateGoogleToken,
   getGoogleWriteAccessToken,
   requestGoogleWriteAccess,
   isGoogleConnected
@@ -63,6 +64,7 @@ function localItems(from, to, includeStudy) {
       end: item.end,
       startMs: start.getTime(),
       endMs: end.getTime(),
+      allDay: item.allDay === true,
       originGoogleCalendarId: item.googleCalendarId || null,
       originGoogleEventId: item.googleEventId || null
     });
@@ -203,6 +205,7 @@ async function listRemoteEvents(calendarId, from, to) {
       }
     });
 
+    if (response.status === 401) invalidateGoogleToken(token);
     if (!response.ok) {
       throw new Error(
         `Cannot check Google events (${response.status}).`
@@ -246,7 +249,7 @@ async function googleId(calendarId, key) {
     .join("");
 }
 
-async function insertGoogleEvent(calendarId, item) {
+async function insertGoogleEvent(calendarId, item, sessionToken) {
   const id = await googleId(calendarId, item.key);
 
   const url =
@@ -255,12 +258,12 @@ async function insertGoogleEvent(calendarId, item) {
   const data = {
     id,
     summary: item.title,
-    start: {
-      dateTime: new Date(item.startMs).toISOString()
-    },
-    end: {
-      dateTime: new Date(item.endMs).toISOString()
-    },
+    start: item.allDay
+      ? { date: item.start.slice(0, 10) }
+      : { dateTime: new Date(item.startMs).toISOString() },
+    end: item.allDay
+      ? { date: item.end.slice(0, 10) }
+      : { dateTime: new Date(item.endMs).toISOString() },
     extendedProperties: {
       private: {
         semesterOsLiteKey: item.key
@@ -268,14 +271,22 @@ async function insertGoogleEvent(calendarId, item) {
     }
   };
 
+  if (getGoogleAccessToken() !== sessionToken) {
+    throw new Error("Google session changed. Connect again before exporting.");
+  }
+  const token = getGoogleWriteAccessToken();
+  if (!token) throw new Error("Google write access expired. Authorize export again.");
+
   const response = await fetch(url, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${getGoogleWriteAccessToken()}`,
+      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify(data)
   });
+
+  if (response.status === 401) invalidateGoogleToken(token, true);
 
   if (response.status === 409) {
     return null;
@@ -312,6 +323,7 @@ export function setupGoogleCalendarExport() {
   let candidates = [];
   let currentRange = null;
   let sending = false;
+  let previewRequest = 0;
 
   const message = value => {
     status.textContent = value;
@@ -324,6 +336,7 @@ export function setupGoogleCalendarExport() {
   toInput.value = localDay(future);
 
   function reset() {
+    previewRequest++;
     candidates = [];
     currentRange = null;
     itemsElement.replaceChildren();
@@ -352,6 +365,7 @@ export function setupGoogleCalendarExport() {
     calendar.disabled = true;
     previewButton.disabled = true;
     loadCalendars.disabled = true;
+    const token = getGoogleAccessToken();
     message("Loading writable calendars...");
 
     try {
@@ -364,6 +378,7 @@ export function setupGoogleCalendarExport() {
           ].includes(item.accessRole)
         );
 
+      if (getGoogleAccessToken() !== token) return;
       for (const item of calendars) {
         calendar.add(
           new Option(
@@ -389,7 +404,9 @@ export function setupGoogleCalendarExport() {
   });
 
   previewButton.addEventListener("click", async () => {
+    if (sending) return;
     reset();
+    const request = previewRequest;
 
     try {
       if (!isGoogleConnected()) {
@@ -423,6 +440,7 @@ export function setupGoogleCalendarExport() {
         currentRange.to
       );
 
+      if (request !== previewRequest || !isGoogleConnected()) return;
       for (const item of candidates) {
         const {
           duplicate,
@@ -490,6 +508,7 @@ export function setupGoogleCalendarExport() {
         `${already} duplicates skipped. Review the selection.`
       );
     } catch (error) {
+      if (request !== previewRequest) return;
       reset();
       message(error.message);
     }
@@ -528,6 +547,11 @@ export function setupGoogleCalendarExport() {
 
     const targetCalendarId = calendar.value;
     const targetRange = currentRange;
+    const sessionToken = getGoogleAccessToken();
+    const selection = checkedRows.map(row => ({
+      item: candidates[Number(row.dataset.index)],
+      allowOverlap: row.dataset.previewConflict === "true"
+    }));
 
     let created = 0;
     let duplicates = 0;
@@ -542,15 +566,15 @@ export function setupGoogleCalendarExport() {
         ).map(item => [item.key, item])
       );
 
-      for (const row of checkedRows) {
-        const item = candidates[Number(row.dataset.index)];
+      for (const { item } of selection) {
         const live = fresh.get(item.key);
 
         if (
           !live ||
           live.title !== item.title ||
           live.startMs !== item.startMs ||
-          live.endMs !== item.endMs
+          live.endMs !== item.endMs ||
+          live.allDay !== item.allDay
         ) {
           throw new Error(
             "Local events changed. Refresh the export preview before sending."
@@ -572,8 +596,10 @@ export function setupGoogleCalendarExport() {
         targetRange.to
       );
 
-      for (const row of checkedRows) {
-        const item = candidates[Number(row.dataset.index)];
+      for (const { item, allowOverlap } of selection) {
+        if (!sessionToken || getGoogleAccessToken() !== sessionToken) {
+          throw new Error("Google session changed. Connect again before exporting.");
+        }
         const examined = examine(
           item,
           remote,
@@ -587,7 +613,7 @@ export function setupGoogleCalendarExport() {
 
         if (
           examined.conflict &&
-          row.dataset.previewConflict !== "true"
+          !allowOverlap
         ) {
           conflicts++;
           continue;
@@ -595,7 +621,8 @@ export function setupGoogleCalendarExport() {
 
         const inserted = await insertGoogleEvent(
           targetCalendarId,
-          item
+          item,
+          sessionToken
         );
 
         if (inserted) {

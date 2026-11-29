@@ -426,7 +426,8 @@ export function setupCalendarFiles() {
 
         state.events.push({
           ...createEvent(candidate),
-          allDay: candidate.allDay,
+          allDay: candidate.allDay &&
+            candidate.start.endsWith("T00:00") && candidate.end.endsWith("T00:00"),
           fileImportUid: candidate.uid
         });
       }
@@ -440,7 +441,7 @@ export function setupCalendarFiles() {
       );
     } else {
       message(
-        "Browser storage failed. Export a JSON backup before leaving."
+        "Browser storage failed. Events were not imported."
       );
     }
   });

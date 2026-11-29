@@ -288,7 +288,10 @@ export function expandRecurringEvent(
     }
   }
 
-  return result.sort((a, b) =>
-    a.start.localeCompare(b.start)
-  );
+  for (const item of result) {
+    if (item.allDay && (!item.start.endsWith("T00:00") || !item.end.endsWith("T00:00"))) {
+      item.allDay = false;
+    }
+  }
+  return result.sort((a, b) => a.start.localeCompare(b.start));
 }
