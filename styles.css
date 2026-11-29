@@ -885,3 +885,132 @@ form button {
     width: 100%;
   }
 }
+
+#calendar-files-section {
+  margin: 32px 0;
+  padding: 20px;
+  background: white;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+}
+
+.calendar-file-export,
+.calendar-file-import {
+  margin: 20px 0;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.calendar-file-controls {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  max-width: 520px;
+}
+
+.calendar-file-controls input,
+.calendar-file-controls select,
+#calendar-file-input {
+  padding: 9px;
+  border: 1px solid #b8bfca;
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+.calendar-file-import > label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+#calendar-file-status {
+  margin: 14px 0;
+  color: #475467;
+  font-size: 13px;
+}
+
+#calendar-file-preview[hidden] {
+  display: none;
+}
+
+.calendar-file-select-all,
+.file-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.calendar-file-event {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+  background: white;
+}
+
+.calendar-file-fields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(145px, 1fr)
+  );
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.calendar-file-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.calendar-file-fields input,
+.calendar-file-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #b8bfca;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.file-warning {
+  color: #a34218;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.file-warning:empty {
+  display: none;
+}
+
+.calendar-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .calendar-file-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-file-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-file-actions {
+    flex-direction: column;
+  }
+
+  .calendar-file-actions button {
+    width: 100%;
+  }
+}
