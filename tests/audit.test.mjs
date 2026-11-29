@@ -286,3 +286,20 @@ test("Google rejects a token without the requested read scope", async () => {
   await expect(connectGoogleCalendar()).rejects.toThrow("read permission");
   expect(isGoogleConnected()).toBe(false);
 });
+
+test.each([
+  ["missing daily data", null],
+  ["empty arrays", { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [] }],
+  ["missing weather codes", { time: ["2026-11-30"], temperature_2m_max: [10], temperature_2m_min: [1] }],
+  ["misaligned arrays", { time: ["2026-11-30", "2026-12-01"], weather_code: [0], temperature_2m_max: [10, 11], temperature_2m_min: [1, 2] }],
+  ["invalid date", { time: ["2026-02-30"], weather_code: [0], temperature_2m_max: [10], temperature_2m_min: [1] }],
+  ["non-integer weather code", { time: ["2026-11-30"], weather_code: ["0"], temperature_2m_max: [10], temperature_2m_min: [1] }],
+  ["missing temperature", { time: ["2026-11-30"], weather_code: [0], temperature_2m_max: [10] }],
+  ["null temperature", { time: ["2026-11-30"], weather_code: [0], temperature_2m_max: [null], temperature_2m_min: [1] }],
+  ["inverted temperature bounds", { time: ["2026-11-30"], weather_code: [0], temperature_2m_max: [-2], temperature_2m_min: [4] }]
+])("rejects Open-Meteo %s", async (_reason, daily) => {
+  vi.stubGlobal("fetch", vi.fn()
+    .mockResolvedValueOnce(response({ results: [{ name: "Test", latitude: 1, longitude: 2 }] }))
+    .mockResolvedValueOnce(response({ daily })));
+  await expect(fetchWeather("Test")).rejects.toThrow("Invalid weather response.");
+});
