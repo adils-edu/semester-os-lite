@@ -436,3 +436,54 @@ form button {
   padding: 8px 0;
   border-bottom: 1px solid #e5e7eb;
 }
+
+
+#weather-section {
+  margin: 24px 0;
+  padding: 20px;
+  background: white;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+}
+
+#weather-status {
+  margin-top: 12px;
+}
+
+.calendar-weather {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563eb;
+  text-align: center;
+}
+
+.calendar-day-header {
+  min-height: 70px;
+}
+
+
+.calendar-weather {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.weather-condition {
+  font-size: 12px;
+  color: #374151;
+  line-height: 1.4;
+}
+
+.weather-temperature {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.calendar-day-header {
+  min-height: 100px;
+}

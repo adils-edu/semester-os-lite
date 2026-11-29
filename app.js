@@ -1,3 +1,5 @@
+import { fetchWeather } from "./js/weather.js";
+
 import { generateStudyPlan } from "./js/planner.js";
 
 import { 
@@ -43,6 +45,8 @@ import {
 } from "./js/replanner.js";
 
 // Elements
+
+let weatherForecast = [];
 
 const statusMessage = document.querySelector("#status-message");
 const dataSummary = document.querySelector("#data-summary");
@@ -1020,11 +1024,61 @@ function renderCalendar() {
     const cell = document.createElement("div");
     cell.className = "calendar-day-header";
 
-    cell.textContent = day.toLocaleDateString("en-US", {
-      weekday: "short",
-      day: "numeric",
-      month: "short"
-    });
+    
+const dateLabel = document.createElement("div");
+
+dateLabel.textContent = day.toLocaleDateString("en-US", {
+  weekday: "short",
+  day: "numeric",
+  month: "short"
+});
+
+cell.append(dateLabel);
+
+
+const weather = getWeatherForDate(day);
+
+if (weather) {
+  const weatherInfo = document.createElement("div");
+  weatherInfo.className = "calendar-weather";
+
+  const code = weather.code;
+
+  let icon = "☀️";
+
+  if ([1, 2].includes(code)) {
+    icon = "🌤️";
+  } else if (code === 3) {
+    icon = "☁️";
+  } else if ([45, 48].includes(code)) {
+    icon = "🌫️";
+  } else if (
+    [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)
+  ) {
+    icon = "🌧️";
+  } else if (
+    [71, 73, 75, 77, 85, 86].includes(code)
+  ) {
+    icon = "❄️";
+  } else if ([95, 96, 99].includes(code)) {
+    icon = "⛈️";
+  }
+
+  const condition = document.createElement("div");
+  condition.className = "weather-condition";
+  condition.textContent = `${icon} ${weather.description}`;
+
+  const temperature = document.createElement("div");
+  temperature.className = "weather-temperature";
+  temperature.textContent =
+    `${Math.round(weather.maxTemperature)}° / ` +
+    `${Math.round(weather.minTemperature)}°`;
+
+  weatherInfo.append(condition, temperature);
+  cell.append(weatherInfo);
+}
+
+
 
     header.append(cell);
   }
@@ -1720,4 +1774,57 @@ if (cancelReplanButton) {
         "Replanning cancelled. Schedule unchanged.";
     }
   });
+}
+
+
+const weatherForm = document.querySelector("#weather-form");
+const weatherCityInput = document.querySelector("#weather-city");
+const weatherStatus = document.querySelector("#weather-status");
+
+
+
+function getWeatherForDate(date) {
+  const dateString = localDateOnly(date);
+
+  return weatherForecast.find(
+    item => item.date === dateString
+  );
+}
+
+async function loadWeather(city) {
+  weatherStatus.textContent = "Loading weather...";
+
+  try {
+    const result = await fetchWeather(city);
+
+    weatherForecast = result.forecast;
+
+    updateState(data => {
+      data.settings.weatherCity = city;
+    });
+
+    weatherStatus.textContent =
+      `Weather loaded for ${result.city}, ${result.country}.`;
+
+    renderCalendar();
+  } catch (error) {
+    weatherStatus.textContent = error.message;
+  }
+}
+
+weatherForm?.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const city = weatherCityInput.value.trim();
+
+  if (!city) return;
+
+  loadWeather(city);
+});
+
+const savedWeatherCity = getState().settings.weatherCity;
+
+if (savedWeatherCity) {
+  weatherCityInput.value = savedWeatherCity;
+  loadWeather(savedWeatherCity);
 }
