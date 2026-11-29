@@ -5,6 +5,7 @@ const SCOPES = "https://www.googleapis.com/auth/calendar.readonly";
 
 let tokenClient = null;
 let accessToken = null;
+let accessExpiresAt = 0;
 let writeAccessToken = null;
 let writeExpiresAt = 0;
 
@@ -34,7 +35,10 @@ export function connectGoogleCalendar() {
       }
 
       accessToken = response.access_token;
-      resolve(response);
+
+    accessExpiresAt = Date.now() + Number(response.expires_in || 3600) * 1000;
+
+    resolve(response);
     };
 
     tokenClient.error_callback = error => {
@@ -57,16 +61,20 @@ export function disconnectGoogleCalendar() {
   }
 
   accessToken = null;
-  writeAccessToken = null;
-  writeExpiresAt = 0;
+accessExpiresAt = 0;
+writeAccessToken = null;
+writeExpiresAt = 0;
 }
 
 export function isGoogleConnected() {
-  return Boolean(accessToken);
+  return Boolean(accessToken) &&
+    Date.now() < accessExpiresAt - 60000;
 }
 
 export function getGoogleAccessToken() {
-  return accessToken;
+  return isGoogleConnected()
+    ? accessToken
+    : null;
 }
 
 

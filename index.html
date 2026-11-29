@@ -613,7 +613,51 @@ Assignment: Midterm2 project
 
         <div id="occurrence-list"></div>
       </section>
+      <dialog id="occurrence-edit-dialog">
+  <form id="occurrence-edit-form">
+    <h3>Edit Recurring Event</h3>
 
+    <div class="form-field">
+      <label for="occurrence-edit-title">Title</label>
+      <input
+        type="text"
+        id="occurrence-edit-title"
+        required
+        maxlength="120"
+      >
+    </div>
+
+    <div class="form-field">
+      <label for="occurrence-edit-start">Start</label>
+      <input
+        type="datetime-local"
+        id="occurrence-edit-start"
+        required
+      >
+    </div>
+
+    <div class="form-field">
+      <label for="occurrence-edit-end">End</label>
+      <input
+        type="datetime-local"
+        id="occurrence-edit-end"
+        required
+      >
+    </div>
+
+    <p id="occurrence-edit-error" aria-live="polite"></p>
+
+    <div class="event-actions">
+      <button type="button" id="occurrence-edit-cancel">
+        Cancel
+      </button>
+
+      <button type="submit">
+        Save Changes
+      </button>
+    </div>
+  </form>
+</dialog>
       <dialog id="occurrence-dialog">
         <form method="dialog">
           <h3>Recurring Event</h3>

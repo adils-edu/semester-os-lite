@@ -29,7 +29,8 @@ import {
   addEvent,
   editEvent,
   deleteEvent,
-  deleteOccurrence
+  deleteOccurrence,
+  editOccurrence
 } from "./js/events.js";
 
 import {
@@ -901,12 +902,10 @@ function renderOccurrences() {
     const actions = document.createElement("div");
     actions.className = "event-actions";
 
-    const editButton = createActionButton(
-      "Edit Occurrence (coming soon)",
-      "edit-occurrence"
-    );
-
-    editButton.disabled = true;
+   const editButton = createActionButton(
+  "Edit Occurrence",
+  "edit-occurrence"
+);
 
     const deleteButton = createActionButton(
       "Delete Occurrence",
@@ -922,6 +921,118 @@ function renderOccurrences() {
 
 subscribe(renderOccurrences);
 renderOccurrences();
+const occurrenceEditDialog = document.querySelector(
+  "#occurrence-edit-dialog"
+);
+
+const occurrenceEditForm = document.querySelector(
+  "#occurrence-edit-form"
+);
+
+const occurrenceEditTitle = document.querySelector(
+  "#occurrence-edit-title"
+);
+
+const occurrenceEditStart = document.querySelector(
+  "#occurrence-edit-start"
+);
+
+const occurrenceEditEnd = document.querySelector(
+  "#occurrence-edit-end"
+);
+
+const occurrenceEditError = document.querySelector(
+  "#occurrence-edit-error"
+);
+
+let activeOccurrence = null;
+
+function openOccurrenceEditor(seriesId, originalStart) {
+  const series = getState().events.find(
+    item => item.id === seriesId
+  );
+
+  if (!series?.recurrence) return;
+
+  const today = new Date();
+  const lastDay = new Date(today);
+
+  lastDay.setDate(lastDay.getDate() + 13);
+
+  const occurrence = expandRecurringEvent(
+    series,
+    localDateOnly(today),
+    localDateOnly(lastDay)
+  ).find(item => item.originalStart === originalStart);
+
+  if (!occurrence) return;
+
+  activeOccurrence = {
+    seriesId,
+    originalStart,
+    occurrence
+  };
+
+  occurrenceEditTitle.value = occurrence.title;
+  occurrenceEditStart.value = occurrence.start;
+  occurrenceEditEnd.value = occurrence.end;
+  occurrenceEditError.textContent = "";
+
+  occurrenceEditDialog.showModal();
+}
+
+document.querySelector("#occurrence-edit-cancel")
+  .addEventListener("click", () => {
+    occurrenceEditDialog.close();
+    activeOccurrence = null;
+  });
+
+occurrenceEditForm.addEventListener("submit", event => {
+  event.preventDefault();
+
+  if (!activeOccurrence) return;
+
+  const changes = {
+    title: occurrenceEditTitle.value.trim(),
+    start: occurrenceEditStart.value,
+    end: occurrenceEditEnd.value
+  };
+
+  const validation = validateEventInput({
+    ...activeOccurrence.occurrence,
+    ...changes
+  });
+
+  if (!validation.isValid) {
+    occurrenceEditError.textContent =
+      Object.values(validation.errors).join(" ");
+
+    return;
+  }
+
+  const result = editOccurrence(
+    activeOccurrence.seriesId,
+    activeOccurrence.originalStart,
+    changes,
+    "single"
+  );
+
+  if (!result.ok) {
+    occurrenceEditError.textContent =
+      result.message ||
+      Object.values(result.errors ?? {}).join(" ") ||
+      "Unable to update event.";
+
+    return;
+  }
+
+  occurrenceEditDialog.close();
+  activeOccurrence = null;
+
+  statusMessage.textContent = result.saved
+    ? "Occurrence updated successfully."
+    : "Event changed, but browser storage failed.";
+});
 
 function askOccurrenceScope() {
   return new Promise(resolve => {
@@ -972,6 +1083,11 @@ if (occurrenceList) {
 
     const seriesId = card.dataset.seriesId;
     const originalStart = card.dataset.originalStart;
+
+    if (button.dataset.action === "edit-occurrence") {
+  openOccurrenceEditor(seriesId, originalStart);
+  return;
+}
 
     if (button.dataset.action === "delete-occurrence") {
       const scope = await askOccurrenceScope();
@@ -2077,7 +2193,7 @@ settingsForm.addEventListener("submit", event => {
 });
 
 document.querySelector("#reset-settings")
-  .addEventListener("click", () => {
+  .addEventListener("click", async () => {
     const saved = updateState(data => {
       data.settings = {
         ...data.settings,
@@ -2086,6 +2202,11 @@ document.querySelector("#reset-settings")
     });
 
     renderSettings();
+
+    weatherForecast = [];
+    renderCalendar();
+
+    await loadWeather(defaultSettings.weatherCity);
 
     settingsStatus.textContent = saved
       ? "Settings restored to default."
@@ -2162,3 +2283,22 @@ setupGoogleAuth();
 setupGoogleCalendarImport();
 setupGoogleCalendarExport();
 setupCalendarFiles();
+
+let previousGoogleConnection = isGoogleConnected();
+
+setInterval(() => {
+  const connected = isGoogleConnected();
+
+  if (previousGoogleConnection && !connected) {
+    renderGoogleAuthStatus();
+
+    googleAuthStatus.textContent =
+      "Google session expired. Please reconnect.";
+
+    document.dispatchEvent(
+      new Event("semester-google-disconnected")
+    );
+  }
+
+  previousGoogleConnection = connected;
+}, 1000);
