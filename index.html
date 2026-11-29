@@ -35,7 +35,7 @@ Assignment: Midterm2 project
 
 <p id="data-summary" aria-live="polite"></p>
 
-<h3>Task Validation Test</h3>
+<h3>Task Management</h3>
 
 <form id="task-test-form" novalidate>
   <div class="form-field">
@@ -97,9 +97,29 @@ Assignment: Midterm2 project
            data-error-for="estimatedMinutes"></small>
   </div>
 
-  <button type="submit">Validate Task</button>
+  
+<button id="task-submit-button" type="submit">
+  Add Task
+</button>
+
+<button
+  id="cancel-edit-button"
+  type="button"
+  hidden
+>
+  Cancel Edit
+</button>
+
 </form>
 
+
+<section aria-labelledby="task-list-heading">
+  <h3 id="task-list-heading">My Tasks</h3>
+
+  <div id="task-list" aria-live="polite"></div>
+</section>
+
+      
 <h3>Event Validation Test</h3>
 
 <form id="event-test-form" novalidate>
