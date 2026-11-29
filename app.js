@@ -2097,7 +2097,7 @@ function renderGoogleAuthStatus() {
 
   googleAuthStatus.textContent = connected
     ? "Google Calendar connected"
-    : "Not connected";
+    : "Connect your Google account to access your calendar";
 }
 
 async function waitForGoogleIdentity() {
