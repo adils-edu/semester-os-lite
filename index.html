@@ -767,6 +767,90 @@ Assignment: Midterm2 project
   </div>
 </div>
 
+<div id="google-export-panel">
+  <h3>Export to Google Calendar</h3>
+
+  <p>
+    Select local events and send them directly
+    to Google Calendar.
+  </p>
+
+  <button
+    type="button"
+    id="google-export-load-calendars"
+  >
+    Load Destination Calendars
+  </button>
+
+  <div class="google-export-controls">
+    <label for="google-export-calendar">
+      Destination Calendar
+    </label>
+
+    <select
+      id="google-export-calendar"
+      disabled
+    ></select>
+
+    <label for="google-export-period">
+      Period
+    </label>
+
+    <select id="google-export-period">
+      <option value="7">Next 7 days</option>
+      <option value="30" selected>Next 30 days</option>
+      <option value="custom">Custom dates</option>
+    </select>
+  </div>
+
+  <div
+    id="google-export-custom-dates"
+    class="google-export-dates"
+    hidden
+  >
+    <label for="google-export-from">From</label>
+    <input type="date" id="google-export-from">
+
+    <label for="google-export-to">To</label>
+    <input type="date" id="google-export-to">
+  </div>
+
+  <label class="google-export-study-toggle">
+    <input
+      type="checkbox"
+      id="google-export-include-study"
+    >
+    Include study blocks
+  </label>
+
+  <button
+    type="button"
+    id="google-export-preview-button"
+    disabled
+  >
+    Preview Export
+  </button>
+
+  <p id="google-export-status" role="status"></p>
+
+  <div id="google-export-preview" hidden>
+    <h4>Review Events</h4>
+
+    <div id="google-export-items"></div>
+
+    <div class="google-export-actions">
+      <button type="button" id="google-export-send">
+        Send Selected Events
+      </button>
+
+      <button type="button" id="google-export-cancel">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+
 </section>
 
   </main>
