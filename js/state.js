@@ -36,10 +36,7 @@ export function updateState(changeFunction) {
   changeFunction(nextState);
 
   return commit(nextState);
-}
-updateState((data) => {
-  data.tasks.push(newTask);
-});
+};
 
 export function subscribe(callback) {
   subscribers.add(callback);
