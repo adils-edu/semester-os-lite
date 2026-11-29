@@ -1,9 +1,9 @@
-
 <!--
-Student Names: [Nuraiym Mukhambetova, Seisagatov Adil]
-Student IDs: [240116068, 240116058]
-Course: PED 379 - Web Programming
-Assignment: Midterm2 project
+Student Names: Nuraiym Mukhambetova, Adil Seisagatov
+Student IDs: 240116068, 240116058
+Course: PED 379 — Web Programming
+Section: [TO BE CONFIRMED]
+Assignment: Midterm 2 Project
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -97,7 +97,7 @@ Assignment: Midterm2 project
     <div id="calendar-file-preview" hidden>
       <h3>Import Preview</h3>
 
-      <label class="calendar-file-select-all">
+      <label for="calendar-file-select-all" class="calendar-file-select-all">
         <input
           type="checkbox"
           id="calendar-file-select-all"
@@ -516,32 +516,25 @@ Assignment: Midterm2 project
             <fieldset id="repeat-weekdays" hidden>
               <legend>Repeat on</legend>
 
-              <label>
-                <input type="checkbox" value="1"> Mon
+              <label for="repeat-weekday-1">\n                <input id="repeat-weekday-1" type="checkbox" value="1"> Mon
               </label>
 
-              <label>
-                <input type="checkbox" value="2"> Tue
+              <label for="repeat-weekday-2">\n                <input id="repeat-weekday-2" type="checkbox" value="2"> Tue
               </label>
 
-              <label>
-                <input type="checkbox" value="3"> Wed
+              <label for="repeat-weekday-3">\n                <input id="repeat-weekday-3" type="checkbox" value="3"> Wed
               </label>
 
-              <label>
-                <input type="checkbox" value="4"> Thu
+              <label for="repeat-weekday-4">\n                <input id="repeat-weekday-4" type="checkbox" value="4"> Thu
               </label>
 
-              <label>
-                <input type="checkbox" value="5"> Fri
+              <label for="repeat-weekday-5">\n                <input id="repeat-weekday-5" type="checkbox" value="5"> Fri
               </label>
 
-              <label>
-                <input type="checkbox" value="6"> Sat
+              <label for="repeat-weekday-6">\n                <input id="repeat-weekday-6" type="checkbox" value="6"> Sat
               </label>
 
-              <label>
-                <input type="checkbox" value="7"> Sun
+              <label for="repeat-weekday-7">\n                <input id="repeat-weekday-7" type="checkbox" value="7"> Sun
               </label>
             </fieldset>
 
@@ -664,9 +657,9 @@ Assignment: Midterm2 project
 
           <p>Apply changes to:</p>
 
-          <label>
+          <label for="occurrence-scope-single">
             <input
-              type="radio"
+              type="radio"\n              id="occurrence-scope-single"
               name="occurrence-scope"
               value="single"
               checked
@@ -674,18 +667,18 @@ Assignment: Midterm2 project
             This event
           </label>
 
-          <label>
+          <label for="occurrence-scope-following">
             <input
-              type="radio"
+              type="radio"\n              id="occurrence-scope-following"
               name="occurrence-scope"
               value="following"
             >
             This and following events
           </label>
 
-          <label>
+          <label for="occurrence-scope-all">
             <input
-              type="radio"
+              type="radio"\n              id="occurrence-scope-all"
               name="occurrence-scope"
               value="all"
             >
@@ -847,12 +840,12 @@ Assignment: Midterm2 project
   </button>
 
   <div class="google-import-controls">
-    <label>
+    <label for="google-import-calendar">
       Calendar
       <select id="google-import-calendar" disabled></select>
     </label>
 
-    <label>
+    <label for="google-import-period">
       Period
       <select id="google-import-period">
         <option value="7">Next 7 days</option>
@@ -863,12 +856,12 @@ Assignment: Midterm2 project
   </div>
 
   <div id="google-import-custom-dates" class="google-import-controls" hidden>
-    <label>
+    <label for="google-import-from">
       From
       <input type="date" id="google-import-from">
     </label>
 
-    <label>
+    <label for="google-import-to">
       To
       <input type="date" id="google-import-to">
     </label>
@@ -883,13 +876,13 @@ Assignment: Midterm2 project
   <div id="google-import-preview" hidden>
     <h3>Import Preview</h3>
 
-    <label class="google-import-select-all">
+    <label for="google-import-select-all" class="google-import-select-all">
       <input type="checkbox" id="google-import-select-all" checked>
       Select All
     </label>
 
     <div class="google-import-bulk">
-      <label>
+      <label for="google-import-bulk-type">
         Type for selected events
         <select id="google-import-bulk-type">
           <option value="fixed">Fixed</option>
@@ -897,7 +890,7 @@ Assignment: Midterm2 project
         </select>
       </label>
 
-      <label>
+      <label for="google-import-bulk-priority">
         Priority
         <select id="google-import-bulk-priority">
           <option value="1">Urgent</option>
@@ -974,7 +967,7 @@ Assignment: Midterm2 project
     <input type="date" id="google-export-to">
   </div>
 
-  <label class="google-export-study-toggle">
+  <label for="google-export-include-study" class="google-export-study-toggle">
     <input
       type="checkbox"
       id="google-export-include-study"
