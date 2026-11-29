@@ -1,5 +1,10 @@
+import { generateStudyPlan } from "./js/planner.js";
 
-import { getState, subscribe } from "./js/state.js";
+import {
+  getState,
+  updateState,
+  subscribe
+} from "./js/state.js";
 
 import {
   validateTaskInput,
@@ -1015,10 +1020,39 @@ const HOUR_HEIGHT = 60;
 function renderCalendar() {
   const days = getWeekDays(selectedWeekStart);
 
-  const events = getWeekEvents(
-    getState().events,
-    selectedWeekStart
-  );
+  
+const state = getState();
+
+const studyBlocks = state.scheduleBlocks.map(block => {
+  const startDate = new Date(block.start);
+  const endDate = new Date(block.end);
+
+  const toLocal = date => {
+    const pad = n => String(n).padStart(2, "0");
+
+    return (
+      `${date.getFullYear()}-` +
+      `${pad(date.getMonth() + 1)}-` +
+      `${pad(date.getDate())}T` +
+      `${pad(date.getHours())}:` +
+      `${pad(date.getMinutes())}`
+    );
+  };
+
+  return {
+    ...block,
+    type: "study",
+    start: toLocal(startDate),
+    end: toLocal(endDate),
+    recurrence: null
+  };
+});
+
+const events = getWeekEvents(
+  [...state.events, ...studyBlocks],
+  selectedWeekStart
+);
+
 
   calendarElement.replaceChildren();
 
@@ -1263,3 +1297,133 @@ document.querySelector("#calendar-today")
 subscribe(renderCalendar);
 renderCalendar();
 
+
+
+// Smart Planner
+
+
+const generatePlanButton = document.querySelector(
+  "#generate-plan-button"
+);
+
+const savePlanButton = document.querySelector(
+  "#save-plan-button"
+);
+
+const clearPlanButton = document.querySelector(
+  "#clear-plan-button"
+);
+
+const plannerStatus = document.querySelector(
+  "#planner-status"
+);
+
+const plannerBlockList = document.querySelector(
+  "#planner-block-list"
+);
+
+const plannerUnscheduledList = document.querySelector(
+  "#planner-unscheduled-list"
+);
+
+let proposedPlan = null;
+
+function formatPlanTime(value) {
+  return new Date(value).toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+}
+
+function renderPlannerResult(plan) {
+  plannerBlockList.replaceChildren();
+  plannerUnscheduledList.replaceChildren();
+
+  for (const block of plan.blocks) {
+    const card = document.createElement("article");
+    card.className = "planner-block";
+
+    const title = document.createElement("strong");
+    title.textContent = block.title;
+
+    const time = document.createElement("p");
+    time.textContent =
+      `${formatPlanTime(block.start)} — ` +
+      `${formatPlanTime(block.end)}`;
+
+    const duration = document.createElement("p");
+    duration.textContent =
+      `Duration: ${block.durationMinutes} minutes`;
+
+    card.append(title, time, duration);
+    plannerBlockList.append(card);
+  }
+
+  for (const task of plan.unscheduled) {
+    const card = document.createElement("article");
+    card.className = "planner-unscheduled";
+
+    const title = document.createElement("strong");
+    title.textContent = task.title;
+
+    const details = document.createElement("p");
+    details.textContent =
+      `${task.remainingMinutes} minutes remaining. ` +
+      task.reason;
+
+    card.append(title, details);
+    plannerUnscheduledList.append(card);
+  }
+}
+
+generatePlanButton.addEventListener("click", () => {
+  proposedPlan = generateStudyPlan(getState());
+
+  renderPlannerResult(proposedPlan);
+
+  savePlanButton.disabled =
+    proposedPlan.blocks.length === 0;
+
+  plannerStatus.textContent =
+    `Scheduled ${proposedPlan.scheduledMinutes} minutes ` +
+    `in ${proposedPlan.blocks.length} blocks.`;
+});
+
+savePlanButton.addEventListener("click", () => {
+  if (!proposedPlan) return;
+
+  const result = updateState(data => {
+    data.scheduleBlocks = [...proposedPlan.blocks];
+  });
+
+  plannerStatus.textContent = result
+    ? "Plan saved successfully."
+    : "Unable to save plan.";
+
+  if (result) {
+    proposedPlan = null;
+    savePlanButton.disabled = true;
+  }
+});
+
+clearPlanButton.addEventListener("click", () => {
+  const confirmed = window.confirm(
+    "Clear all saved study blocks?"
+  );
+
+  if (!confirmed) return;
+
+  const result = updateState(data => {
+    data.scheduleBlocks = [];
+  });
+
+  proposedPlan = null;
+  savePlanButton.disabled = true;
+
+  plannerBlockList.replaceChildren();
+  plannerUnscheduledList.replaceChildren();
+
+  plannerStatus.textContent = result
+    ? "Saved plan cleared."
+    : "Unable to clear saved plan.";
+});
