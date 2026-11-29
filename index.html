@@ -120,7 +120,7 @@ Assignment: Midterm2 project
 </section>
 
       
-<h3>Event Validation Test</h3>
+<h3>Event Management</h3>
 
 <form id="event-test-form" novalidate>
   <div class="form-field">
@@ -198,7 +198,26 @@ Assignment: Midterm2 project
            data-error-for="priority"></small>
   </div>
 
-  <button type="submit">Validate Event</button>
+  
+<button id="event-submit-button" type="submit">
+  Add Event
+</button>
+
+<button
+  id="cancel-event-edit-button"
+  type="button"
+  hidden
+>
+  Cancel Edit
+</button>
+
+  
+<section aria-labelledby="event-list-heading">
+  <h3 id="event-list-heading">My Events</h3>
+
+  <div id="event-list" aria-live="polite"></div>
+</section>
+
 </form>
 
 <p id="status-message" aria-live="polite"></p>
