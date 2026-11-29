@@ -25,6 +25,14 @@ import {
   expandRecurringEvent
 } from "./js/recurrence.js";
 
+import {
+  formatDate,
+  getWeekStart,
+  getWeekDays,
+  getWeekEvents
+} from "./js/calendar.js";
+
+
 // =====================================================
 // ELEMENTS
 // =====================================================
@@ -981,3 +989,277 @@ if (occurrenceList) {
     }
   });
 }
+
+
+
+// Calendar
+
+const calendarElement = document.querySelector(
+  "#weekly-calendar"
+);
+
+const calendarWeekLabel = document.querySelector(
+  "#calendar-week-label"
+);
+
+const calendarDetails = document.querySelector(
+  "#calendar-event-details"
+);
+
+let selectedWeekStart = getWeekStart();
+
+const CALENDAR_START_HOUR = 0;
+const CALENDAR_END_HOUR = 24;
+const HOUR_HEIGHT = 60;
+
+function renderCalendar() {
+  const days = getWeekDays(selectedWeekStart);
+
+  const events = getWeekEvents(
+    getState().events,
+    selectedWeekStart
+  );
+
+  calendarElement.replaceChildren();
+
+  calendarWeekLabel.textContent =
+    `${formatDate(days[0])} — ${formatDate(days[6])}`;
+
+  const header = document.createElement("div");
+  header.className = "calendar-header";
+
+  const emptyHeader = document.createElement("div");
+  header.append(emptyHeader);
+
+  for (const day of days) {
+    const cell = document.createElement("div");
+    cell.className = "calendar-day-header";
+
+    cell.textContent = day.toLocaleDateString("en-US", {
+      weekday: "short",
+      day: "numeric",
+      month: "short"
+    });
+
+    header.append(cell);
+  }
+
+  calendarElement.append(header);
+
+  const grid = document.createElement("div");
+  grid.className = "calendar-grid";
+
+  const height =
+    (CALENDAR_END_HOUR - CALENDAR_START_HOUR) *
+    HOUR_HEIGHT;
+
+  const timeColumn = document.createElement("div");
+  timeColumn.className = "calendar-time-column";
+  timeColumn.style.height = `${height}px`;
+
+  for (
+    let hour = CALENDAR_START_HOUR;
+    hour < CALENDAR_END_HOUR;
+    hour++
+  ) {
+    const label = document.createElement("span");
+    label.className = "calendar-hour-label";
+
+    label.textContent =
+      `${String(hour).padStart(2, "0")}:00`;
+
+    label.style.top =
+      `${(hour - CALENDAR_START_HOUR) * HOUR_HEIGHT}px`;
+
+    timeColumn.append(label);
+  }
+
+  grid.append(timeColumn);
+
+  for (const day of days) {
+    const column = document.createElement("div");
+    column.className = "calendar-day-column";
+    column.style.height = `${height}px`;
+
+    const dayStart = new Date(day);
+    dayStart.setHours(0, 0, 0, 0);
+
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+
+    const dayEvents = events.filter(event => {
+      const start = new Date(event.start);
+      const end = new Date(event.end);
+
+      return start < dayEnd && end > dayStart;
+    });
+
+    const segments = dayEvents.map(event => {
+      const start = new Date(event.start);
+      const end = new Date(event.end);
+
+      const visibleStart = Math.max(
+        start.getTime(),
+        dayStart.getTime()
+      );
+
+      const visibleEnd = Math.min(
+        end.getTime(),
+        dayEnd.getTime()
+      );
+
+      return {
+        event,
+        start: visibleStart,
+        end: visibleEnd,
+        column: 0,
+        totalColumns: 1
+      };
+    });
+
+    // Allocate overlapping events to separate columns.
+    segments.sort((a, b) =>
+      a.start - b.start || a.end - b.end
+    );
+
+    const groups = [];
+    let currentGroup = [];
+    let groupEnd = -Infinity;
+
+    for (const segment of segments) {
+      if (
+        currentGroup.length > 0 &&
+        segment.start >= groupEnd
+      ) {
+        groups.push(currentGroup);
+        currentGroup = [];
+        groupEnd = -Infinity;
+      }
+
+      currentGroup.push(segment);
+      groupEnd = Math.max(groupEnd, segment.end);
+    }
+
+    if (currentGroup.length) {
+      groups.push(currentGroup);
+    }
+
+    for (const group of groups) {
+      const columnEnds = [];
+
+      for (const segment of group) {
+        let index = columnEnds.findIndex(
+          end => end <= segment.start
+        );
+
+        if (index === -1) {
+          index = columnEnds.length;
+          columnEnds.push(segment.end);
+        } else {
+          columnEnds[index] = segment.end;
+        }
+
+        segment.column = index;
+      }
+
+      for (const segment of group) {
+        segment.totalColumns = columnEnds.length;
+      }
+    }
+
+    for (const segment of segments) {
+      const event = segment.event;
+
+      const minutesFromStart =
+        (segment.start - dayStart.getTime()) / 60000;
+
+      const durationMinutes =
+        (segment.end - segment.start) / 60000;
+
+      const top =
+        (minutesFromStart / 60) * HOUR_HEIGHT;
+
+      const eventHeight = Math.max(
+        2,
+        (durationMinutes / 60) * HOUR_HEIGHT
+      );
+
+      const block = document.createElement("button");
+      block.type = "button";
+
+      block.className =
+        `calendar-event ${event.type}`;
+
+      block.textContent = event.title;
+      block.title =
+        `${event.title}\n${event.start} — ${event.end}`;
+
+      block.style.top = `${top}px`;
+      block.style.height = `${eventHeight}px`;
+
+      block.style.left =
+        `${(segment.column / segment.totalColumns) * 100}%`;
+
+      block.style.width =
+        `${100 / segment.totalColumns}%`;
+
+      block.addEventListener("click", () => {
+        showCalendarEventDetails(event);
+      });
+
+      column.append(block);
+    }
+
+    grid.append(column);
+  }
+
+  calendarElement.append(grid);
+}
+
+function showCalendarEventDetails(event) {
+  calendarDetails.hidden = false;
+  calendarDetails.replaceChildren();
+
+  const title = document.createElement("h3");
+  title.textContent = event.title;
+
+  const type = document.createElement("p");
+  type.textContent = `Type: ${event.type}`;
+
+  const time = document.createElement("p");
+  time.textContent =
+    `Start: ${event.start}\nEnd: ${event.end}`;
+
+  const repeat = document.createElement("p");
+  repeat.textContent = event.recurrence
+    ? `Repeat: ${event.recurrence.frequency}`
+    : "Does not repeat";
+
+  calendarDetails.append(title, type, time, repeat);
+}
+
+document.querySelector("#calendar-prev")
+  .addEventListener("click", () => {
+    selectedWeekStart.setDate(
+      selectedWeekStart.getDate() - 7
+    );
+    renderCalendar();
+  });
+
+document.querySelector("#calendar-next")
+  .addEventListener("click", () => {
+    selectedWeekStart.setDate(
+      selectedWeekStart.getDate() + 7
+    );
+    renderCalendar();
+  });
+
+document.querySelector("#calendar-today")
+  .addEventListener("click", () => {
+    selectedWeekStart = getWeekStart();
+    renderCalendar();
+  });
+
+subscribe(renderCalendar);
+renderCalendar();
+
