@@ -1014,3 +1014,42 @@ form button {
     width: 100%;
   }
 }
+
+
+.settings-danger-zone {
+  margin-top: 32px;
+  padding: 20px;
+  border: 1px solid #fda29b;
+  border-radius: 8px;
+  background-color: #fffafa;
+}
+
+.settings-danger-zone h3 {
+  margin-top: 0;
+  color: #b42318;
+}
+
+.settings-danger-zone p {
+  margin: 12px 0 16px;
+  color: #475467;
+}
+
+.calendar-clear-button {
+  margin-left: 0;
+  padding: 10px 16px;
+  background-color: #b42318;
+  color: white;
+  border: 1px solid #b42318;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.calendar-clear-button:hover:not(:disabled) {
+  background-color: #912018;
+}
+
+.calendar-clear-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -2284,6 +2284,83 @@ setupGoogleCalendarImport();
 setupGoogleCalendarExport();
 setupCalendarFiles();
 
+
+const clearCalendarButton = document.querySelector(
+  "#calendar-clear-all"
+);
+
+const clearCalendarStatus = document.querySelector(
+  "#calendar-clear-status"
+);
+
+function updateClearCalendarButton() {
+  const state = getState();
+
+  const total =
+    state.events.length +
+    state.scheduleBlocks.length;
+
+  clearCalendarButton.disabled = total === 0;
+}
+
+subscribe(updateClearCalendarButton);
+updateClearCalendarButton();
+
+clearCalendarButton.addEventListener("click", () => {
+  const state = getState();
+
+  const eventCount = state.events.length;
+  const blockCount = state.scheduleBlocks.length;
+
+  if (eventCount === 0 && blockCount === 0) {
+    clearCalendarStatus.textContent =
+      "Calendar is already empty.";
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Clear the entire calendar?\n\n` +
+    `Events: ${eventCount}\n` +
+    `Study blocks: ${blockCount}\n\n` +
+    `Tasks, settings and Google Calendar will not be affected.\n` +
+    `This action cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  const confirmation = window.prompt(
+    "Type DELETE to confirm calendar clearing:"
+  );
+
+  if (confirmation !== "DELETE") {
+    clearCalendarStatus.textContent =
+      "Calendar clearing cancelled.";
+    return;
+  }
+
+  const saved = updateState(data => {
+    data.events = [];
+    data.scheduleBlocks = [];
+  });
+
+  resetEventEditor();
+  resetPlannerPreview();
+
+  pendingReplan = null;
+  replanSource = null;
+
+  setReplanButtons(false);
+  replanPreviewElement.replaceChildren();
+
+  calendarDetails.hidden = true;
+  calendarDetails.replaceChildren();
+
+  clearCalendarStatus.textContent = saved
+    ? `Calendar cleared. Removed ${eventCount} events and ${blockCount} study blocks.`
+    : "Calendar changed, but browser storage failed.";
+});
+
+
 let previousGoogleConnection = isGoogleConnected();
 
 setInterval(() => {
