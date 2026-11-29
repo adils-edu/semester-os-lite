@@ -96,7 +96,7 @@ export async function fetchWeather(city) {
     fields.some(values => values.length !== daily.time.length) ||
     daily.time.some(date =>
       typeof date !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       !Number.isFinite(Date.parse(date)) ||
       new Date(date).toISOString().slice(0, 10) !== date
     ) ||
