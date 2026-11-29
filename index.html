@@ -554,7 +554,60 @@ Assignment: Midterm2 project
 
   <p id="backup-status" aria-live="polite"></p>
 </section>
+<section id="settings-section">
+  <h2>Settings</h2>
 
+  <form id="settings-form">
+
+    <div class="form-field">
+      <label for="working-start">Working Start</label>
+      <input type="time" id="working-start" required>
+    </div>
+
+    <div class="form-field">
+      <label for="working-end">Working End</label>
+      <input type="time" id="working-end" required>
+    </div>
+
+    <div class="form-field">
+      <label for="preferred-start">Preferred Start</label>
+      <input type="time" id="preferred-start" required>
+    </div>
+
+    <div class="form-field">
+      <label for="preferred-end">Preferred End</label>
+      <input type="time" id="preferred-end" required>
+    </div>
+
+    <div class="form-field">
+      <label for="study-block">Study Block (minutes)</label>
+      <input type="number" id="study-block" min="1" required>
+    </div>
+
+    <div class="form-field">
+      <label for="break-minutes">Break (minutes)</label>
+      <input type="number" id="break-minutes" min="0" required>
+    </div>
+
+    <div class="form-field">
+      <label for="daily-buffer">Daily Buffer (minutes)</label>
+      <input type="number" id="daily-buffer" min="0" required>
+    </div>
+
+    <div class="form-field">
+      <label for="weather-city">Weather City</label>
+      <input type="text" id="weather-city" required>
+    </div>
+
+    <button type="submit">Save Settings</button>
+    <button type="button" id="reset-settings">
+      Reset to Default
+    </button>
+
+    <p id="settings-status" aria-live="polite"></p>
+
+  </form>
+</section>
   </main>
 
   <footer>
