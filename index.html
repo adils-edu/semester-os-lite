@@ -10,1015 +10,288 @@ Assignment: Midterm 2 Project
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Semester OS Lite</title>
-
+  <meta name="theme-color" content="#6251cc">
+  <title>Semester OS Lite — Academic Workspace</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./ui.js"></script>
 </head>
+<body class="so-sectioned-app">
+  <a class="skip" href="#main-content">Skip to content</a>
 
-<body>
-  <header>
-    <h1><img src="./assets/images/logo.svg" alt="" width="36" height="36" style="vertical-align:middle;margin-right:10px">Semester OS Lite</h1>
-    <p>Smart Academic Time Management System</p>
-  </header>
-
-  <nav aria-label="Main navigation">
-    <a href="#dashboard">Dashboard</a>
-    <a href="#weekly-calendar-section">Calendar</a>
-    <a href="#smart-planner-section">Smart Planner</a>
+  <nav id="site-sidebar" class="so-sidebar" aria-label="Main navigation">
+    <a class="so-brand" href="#weekly-calendar-section">
+      <span class="so-brand-logo" aria-hidden="true">◈</span>
+      <span class="so-brand-name">Semester OS <small>Lite</small></span>
+    </a>
+    <div class="so-side-links">
+      <div class="so-nav-label">WORKSPACE</div>
+      <a class="so-nav-link" href="#weekly-calendar-section"><span class="so-nav-icon" aria-hidden="true">▦</span> Calendar</a>
+      <a class="so-nav-link" href="#dashboard"><span class="so-nav-icon" aria-hidden="true">☑</span> Tasks</a>
+      <a class="so-nav-link" href="#events-page"><span class="so-nav-icon" aria-hidden="true">◷</span> Events</a>
+      <a class="so-nav-link" href="#smart-planner-section"><span class="so-nav-icon" aria-hidden="true">✧</span> Smart Planner</a>
+      <div class="so-nav-label">INTEGRATIONS</div>
+      <a class="so-nav-link" href="#google-calendar-section"><span class="so-nav-icon" aria-hidden="true">◎</span> Google Calendar</a>
+      <a class="so-nav-link" href="#calendar-files-section"><span class="so-nav-icon" aria-hidden="true">⇄</span> Calendar Files</a>
+      <div class="so-nav-label">PREFERENCES</div>
+      <a class="so-nav-link" href="#settings-section"><span class="so-nav-icon" aria-hidden="true">⚙</span> Settings</a>
+    </div>
+    <div class="so-mini-month">
+      <div class="so-month-tools">
+        <strong id="so-month-label"></strong>
+        <button type="button" id="so-month-back" aria-label="Previous month">‹</button>
+        <button type="button" id="so-month-forward" aria-label="Next month">›</button>
+      </div>
+      <div class="so-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+      <div class="so-month-grid" id="so-month-grid" aria-label="Mini calendar"></div>
+    </div>
+    <div class="so-sidebar-weather">
+      <div id="weather-widget" class="weather-widget">
+        <div class="weather-widget-info">
+          <span id="weather-today-icon" class="weather-today-icon" aria-hidden="true"></span>
+          <div><strong id="weather-today-temp">--°</strong><p id="weather-today-description">Loading weather...</p></div>
+        </div>
+        <div class="weather-location">
+          <button type="button" id="weather-city-button" aria-expanded="false" aria-controls="weather-form">
+            <span id="weather-city-label">Almaty</span> <span aria-hidden="true">✎</span>
+          </button>
+          <form id="weather-form" hidden>
+            <label for="weather-city-input">Change city</label>
+            <input type="text" id="weather-city-input" placeholder="Enter city" required>
+            <div class="weather-form-actions"><button type="submit">Save</button><button type="button" id="weather-city-cancel">Cancel</button></div>
+          </form>
+        </div>
+        <p id="weather-status" role="status"></p>
+      </div>
+    </div>
+    <div class="so-side-foot">Semester OS Lite<br><span>Student workspace</span></div>
   </nav>
 
-  <main>
-
-<section id="calendar-files-section">
-  <h2>Calendar File Import / Export</h2>
-
-  <p>
-    Transfer calendar events using ICS or CSV files.
-  </p>
-
-  <div class="calendar-file-export">
-    <h3>Export Calendar</h3>
-
-    <div class="calendar-file-controls">
-      <label for="calendar-file-format">
-        File Format
-      </label>
-
-      <select id="calendar-file-format">
-        <option value="ics">ICS</option>
-        <option value="csv">CSV</option>
-      </select>
-
-      <label for="calendar-file-from">
-        From
-      </label>
-
-      <input
-        type="date"
-        id="calendar-file-from"
-      >
-
-      <label for="calendar-file-to">
-        To
-      </label>
-
-      <input
-        type="date"
-        id="calendar-file-to"
-      >
+  <header class="so-topbar">
+    <div class="so-topbar-left">
+      <button type="button" class="so-menu-toggle" id="so-menu-toggle" aria-label="Open menu" aria-controls="site-sidebar" aria-expanded="false">☰</button>
+      <span class="so-crumb-root">▦ &nbsp;Workspace</span><span class="so-crumb-sep">/</span>
+      <strong id="so-active-page">Calendar</strong>
     </div>
+    <div class="so-topbar-right"><span class="so-tag">Semester OS Lite</span><span class="so-local-indicator"><i aria-hidden="true"></i> Saved locally</span></div>
+  </header>
 
-    <button
-      type="button"
-      id="calendar-file-export"
-    >
-      Export Calendar
-    </button>
-  </div>
-
-  <div class="calendar-file-import">
-    <h3>Import Calendar</h3>
-
-    <label for="calendar-file-input">
-      Choose ICS or CSV File
-    </label>
-
-    <input
-      type="file"
-      id="calendar-file-input"
-      accept=".ics,.csv,text/calendar,text/csv"
-    >
-
-    <p id="calendar-file-status" role="status"></p>
-
-    <div id="calendar-file-preview" hidden>
-      <h3>Import Preview</h3>
-
-      <label for="calendar-file-select-all" class="calendar-file-select-all">
-        <input
-          type="checkbox"
-          id="calendar-file-select-all"
-          checked
-        >
-        Select All
-      </label>
-
-      <div id="calendar-file-preview-list"></div>
-
-      <div class="calendar-file-actions">
-        <button
-          type="button"
-          id="calendar-file-import"
-        >
-          Import Selected Events
-        </button>
-
-        <button
-          type="button"
-          id="calendar-file-cancel"
-        >
-          Cancel
-        </button>
+  <main class="so-main" id="main-content" tabindex="-1">
+    <!-- WEEKLY CALENDAR -->
+    <section class="so-view" id="weekly-calendar-section" aria-labelledby="calendar-page-title">
+      <h2 id="calendar-page-title">Calendar</h2>
+      <p class="so-page-description">Your weekly schedule, study blocks, and weather forecast.</p>
+      <div class="overview-metrics" aria-label="Workspace overview">
+        <article class="overview-metric violet"><span class="overview-metric-label">Tasks</span><strong id="metric-tasks">0</strong><small>All academic tasks</small></article>
+        <article class="overview-metric blue"><span class="overview-metric-label">Events</span><strong id="metric-events">0</strong><small>Calendar events and series</small></article>
+        <article class="overview-metric amber"><span class="overview-metric-label">Study blocks</span><strong id="metric-blocks">0</strong><small>Scheduled study sessions</small></article>
+        <article class="overview-metric mint"><span class="overview-metric-label">Completed</span><strong id="metric-completed">0</strong><small>Finished tasks</small></article>
       </div>
-    </div>
-  </div>
-</section>
-
-    <section id="weekly-calendar-section">
-      <div class="calendar-topbar">
-        <h2>Weekly Calendar</h2>
-
-        <div id="weather-widget" class="weather-widget">
-          <div class="weather-widget-info">
-            <span
-              id="weather-today-icon"
-              class="weather-today-icon"
-            ></span>
-
-            <div>
-              <strong id="weather-today-temp">--°</strong>
-              <p id="weather-today-description">
-                Loading weather...
-              </p>
-            </div>
-          </div>
-
-          <div class="weather-location">
-            <button
-              type="button"
-              id="weather-city-button"
-              aria-expanded="false"
-              aria-controls="weather-form"
-            >
-              <span id="weather-city-label">Almaty</span>
-              <span aria-hidden="true">✎</span>
-            </button>
-
-            <form id="weather-form" hidden>
-              <label for="weather-city-input">
-                Change city
-              </label>
-
-              <input
-                type="text"
-                id="weather-city-input"
-                placeholder="Enter city"
-                required
-              >
-
-              <div class="weather-form-actions">
-                <button type="submit">Save</button>
-
-                <button
-                  type="button"
-                  id="weather-city-cancel"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <p id="weather-status" role="status"></p>
-        </div>
-      </div>
-
+      <div class="calendar-topbar"><h3>Weekly Calendar</h3><span class="calendar-help">Click an event to see its details.</span></div>
       <div class="calendar-toolbar">
-        <button type="button" id="calendar-prev">
-          Previous Week
-        </button>
-
-        <button type="button" id="calendar-today">
-          Today
-        </button>
-
-        <button type="button" id="calendar-next">
-          Next Week
-        </button>
-
+        <button type="button" id="calendar-prev" aria-label="Previous week">‹ Previous</button>
+        <button type="button" id="calendar-today">Today</button>
+        <button type="button" id="calendar-next" aria-label="Next week">Next ›</button>
         <strong id="calendar-week-label"></strong>
       </div>
-
-      <div class="calendar-scroll">
-        <div id="weekly-calendar"></div>
+      <div class="calendar-legend" aria-label="Calendar legend">
+        <span><i class="legend-fixed"></i> Fixed</span><span><i class="legend-flexible"></i> Flexible</span><span><i class="legend-study"></i> Study block</span>
       </div>
-
+      <div class="calendar-scroll"><div id="weekly-calendar"></div></div>
       <div id="calendar-event-details" hidden></div>
     </section>
 
-    <section id="smart-planner-section">
-      <h2>Smart Planner</h2>
-
-      <p>
-        Automatically schedule your tasks based on
-        priority, deadlines and available time.
-      </p>
-
-      <h3>Saved Blocks</h3>
-      <div id="saved-block-controls"></div>
-
-      <div class="planner-controls">
-        <button type="button" id="generate-plan-button">
-          Generate Plan
-        </button>
-
-        <button type="button" id="save-plan-button" disabled>
-          Save Plan
-        </button>
-
-        <button type="button" id="clear-plan-button">
-          Clear Plan
-        </button>
+    <!-- TASKS -->
+    <section class="so-view" id="dashboard" aria-labelledby="tasks-page-title" hidden>
+      <h2 id="tasks-page-title">Tasks</h2>
+      <p class="so-page-description">Create academic tasks, set priorities, and track your progress.</p>
+      <p id="data-summary" aria-live="polite"></p>
+      <div class="so-two-columns">
+        <div class="so-panel">
+          <h3>Task Management</h3>
+          <form id="task-test-form" novalidate>
+            <div class="form-field"><label for="task-title">Task Title</label><input id="task-title" name="title" type="text" aria-describedby="task-title-error"><small class="field-error" id="task-title-error" data-error-for="title"></small></div>
+            <div class="form-field"><label for="task-priority">Priority</label><select id="task-priority" name="priority" aria-describedby="task-priority-error"><option value="">Select priority</option><option value="1">Urgent</option><option value="2">High</option><option value="3">Medium</option><option value="4">Low</option></select><small class="field-error" id="task-priority-error" data-error-for="priority"></small></div>
+            <div class="form-field"><label for="task-deadline">Deadline</label><input id="task-deadline" name="deadline" type="datetime-local" aria-describedby="task-deadline-error"><small class="field-error" id="task-deadline-error" data-error-for="deadline"></small></div>
+            <div class="form-field"><label for="task-duration">Duration (minutes)</label><input id="task-duration" name="estimatedMinutes" type="number" min="1" step="1" aria-describedby="task-duration-error"><small class="field-error" id="task-duration-error" data-error-for="estimatedMinutes"></small></div>
+            <div class="form-actions"><button type="submit" id="task-submit-button">Add Task</button><button type="button" id="cancel-edit-button" hidden>Cancel Edit</button></div>
+          </form>
+        </div>
+        <div class="so-panel"><section aria-labelledby="task-list-heading"><h3 id="task-list-heading">My Tasks</h3><div id="task-list" aria-live="polite"></div></section></div>
       </div>
-
-      <div class="replan-controls">
-        <button type="button" id="replan-button">
-          Replan Schedule
-        </button>
-
-        <button
-          type="button"
-          id="apply-replan-button"
-          disabled
-        >
-          Apply Changes
-        </button>
-
-        <button
-          type="button"
-          id="cancel-replan-button"
-          disabled
-        >
-          Cancel
-        </button>
-      </div>
-
-      <div id="replan-preview" aria-live="polite"></div>
-
-      <p id="planner-status" aria-live="polite"></p>
-      <p id="planner-summary" aria-live="polite"></p>
-
-      <h3>Suggested Schedule</h3>
-      <div id="planner-block-list"></div>
-
-      <h3>Unscheduled Tasks</h3>
-      <div id="planner-unscheduled-list"></div>
     </section>
 
-    <section id="dashboard">
-      <h2>Dashboard</h2>
-      <p>Your academic planner is ready.</p>
-
-      <p id="data-summary" aria-live="polite"></p>
-
-      <h3>Task Management</h3>
-
-      <form id="task-test-form" novalidate>
-        <div class="form-field">
-          <label for="task-title">Task Title</label>
-
-          <input
-            id="task-title"
-            name="title"
-            type="text"
-            aria-describedby="task-title-error"
-          >
-
-          <small
-            id="task-title-error"
-            class="field-error"
-            data-error-for="title"
-          ></small>
-        </div>
-
-        <div class="form-field">
-          <label for="task-priority">Priority</label>
-
-          <select
-            id="task-priority"
-            name="priority"
-            aria-describedby="task-priority-error"
-          >
-            <option value="">Select priority</option>
-            <option value="1">Urgent</option>
-            <option value="2">High</option>
-            <option value="3">Medium</option>
-            <option value="4">Low</option>
-          </select>
-
-          <small
-            id="task-priority-error"
-            class="field-error"
-            data-error-for="priority"
-          ></small>
-        </div>
-
-        <div class="form-field">
-          <label for="task-deadline">Deadline</label>
-
-          <input
-            id="task-deadline"
-            name="deadline"
-            type="datetime-local"
-            aria-describedby="task-deadline-error"
-          >
-
-          <small
-            id="task-deadline-error"
-            class="field-error"
-            data-error-for="deadline"
-          ></small>
-        </div>
-
-        <div class="form-field">
-          <label for="task-duration">
-            Duration (minutes)
-          </label>
-
-          <input
-            id="task-duration"
-            name="estimatedMinutes"
-            type="number"
-            min="1"
-            step="1"
-            aria-describedby="task-duration-error"
-          >
-
-          <small
-            id="task-duration-error"
-            class="field-error"
-            data-error-for="estimatedMinutes"
-          ></small>
-        </div>
-
-        <button id="task-submit-button" type="submit">
-          Add Task
-        </button>
-
-        <button
-          id="cancel-edit-button"
-          type="button"
-          hidden
-        >
-          Cancel Edit
-        </button>
-      </form>
-
-      <section aria-labelledby="task-list-heading">
-        <h3 id="task-list-heading">My Tasks</h3>
-        <div id="task-list" aria-live="polite"></div>
-      </section>
-
-      <h3>Event Management</h3>
-
-      <form id="event-test-form" novalidate>
-        <div class="form-field">
-          <label for="event-title">Event Title</label>
-
-          <input
-            id="event-title"
-            name="title"
-            type="text"
-            aria-describedby="event-title-error"
-          >
-
-          <small
-            id="event-title-error"
-            class="field-error"
-            data-error-for="title"
-          ></small>
-        </div>
-
-        <div class="form-field">
-          <label for="event-type">Event Type</label>
-
-          <select
-            id="event-type"
-            name="type"
-            aria-describedby="event-type-error"
-          >
-            <option value="">Select type</option>
-            <option value="fixed">Fixed</option>
-            <option value="flexible">Flexible</option>
-          </select>
-
-          <small
-            id="event-type-error"
-            class="field-error"
-            data-error-for="type"
-          ></small>
-        </div>
-
-        <div class="form-field">
-          <label for="event-start">Start</label>
-
-          <input
-            id="event-start"
-            name="start"
-            type="datetime-local"
-            aria-describedby="event-start-error"
-          >
-
-          <small
-            id="event-start-error"
-            class="field-error"
-            data-error-for="start"
-          ></small>
-        </div>
-
-        <div class="form-field">
-          <label for="event-end">End</label>
-
-          <input
-            id="event-end"
-            name="end"
-            type="datetime-local"
-            aria-describedby="event-end-error"
-          >
-
-          <small
-            id="event-end-error"
-            class="field-error"
-            data-error-for="end"
-          ></small>
-        </div>
-
-        <div class="form-field">
-          <label for="event-priority">
-            Priority (Flexible events only)
-          </label>
-
-          <select
-            id="event-priority"
-            name="priority"
-            aria-describedby="event-priority-error"
-          >
-            <option value="">Select priority</option>
-            <option value="1">Urgent</option>
-            <option value="2">High</option>
-            <option value="3">Medium</option>
-            <option value="4">Low</option>
-          </select>
-
-          <small
-            id="event-priority-error"
-            class="field-error"
-            data-error-for="priority"
-          ></small>
-        </div>
-
-        <fieldset id="recurrence-settings">
-          <legend>Repeat</legend>
-
-          <div class="form-field">
-            <label for="event-repeat">Repeat</label>
-
-            <select id="event-repeat" name="repeat">
-              <option value="none">Does not repeat</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-              <option value="custom">Custom</option>
-            </select>
-          </div>
-
-          <div id="recurrence-options" hidden>
-            <div class="form-field">
-              <label for="repeat-interval">
-                Repeat every
-              </label>
-
-              <input
-                id="repeat-interval"
-                type="number"
-                min="1"
-                max="999"
-                step="1"
-                value="1"
-              >
-            </div>
-
-            <div class="form-field">
-              <label for="repeat-unit">Unit</label>
-
-              <select id="repeat-unit">
-                <option value="daily">Days</option>
-                <option value="weekly">Weeks</option>
-                <option value="monthly">Months</option>
-                <option value="yearly">Years</option>
-              </select>
-            </div>
-
-            <fieldset id="repeat-weekdays" hidden>
-              <legend>Repeat on</legend>
-
-              <label for="repeat-weekday-1">
-              <input id="repeat-weekday-1" type="checkbox" value="1"> Mon
-              </label>
-
-              <label for="repeat-weekday-2">
-                <input id="repeat-weekday-2" type="checkbox" value="2"> Tue
-              </label>
-
-              <label for="repeat-weekday-3">
-                <input id="repeat-weekday-3" type="checkbox" value="3"> Wed
-              </label>
-
-              <label for="repeat-weekday-4">
-                <input id="repeat-weekday-4" type="checkbox" value="4"> Thu
-              </label>
-
-              <label for="repeat-weekday-5">
-                <input id="repeat-weekday-5" type="checkbox" value="5"> Fri
-              </label>
-
-              <label for="repeat-weekday-6">
-                <input id="repeat-weekday-6" type="checkbox" value="6"> Sat
-              </label>
-
-              <label for="repeat-weekday-7">
-                <input id="repeat-weekday-7" type="checkbox" value="7"> Sun
-              </label>
+    <!-- EVENTS AND RECURRENCE -->
+    <section class="so-view" id="events-page" aria-labelledby="events-page-title" hidden>
+      <h2 id="events-page-title">Events</h2>
+      <p class="so-page-description">Add fixed or flexible events, manage repeats, and handle conflicts.</p>
+      <div class="so-two-columns">
+        <div class="so-panel">
+          <h3>Event Management</h3>
+          <form id="event-test-form" novalidate>
+            <div class="form-field"><label for="event-title">Event Title</label><input id="event-title" name="title" type="text" aria-describedby="event-title-error"><small id="event-title-error" class="field-error" data-error-for="title"></small></div>
+            <div class="form-field"><label for="event-type">Event Type</label><select id="event-type" name="type" aria-describedby="event-type-error"><option value="">Select type</option><option value="fixed">Fixed</option><option value="flexible">Flexible</option></select><small id="event-type-error" class="field-error" data-error-for="type"></small></div>
+            <div class="form-field"><label for="event-start">Start</label><input id="event-start" name="start" type="datetime-local" aria-describedby="event-start-error"><small id="event-start-error" class="field-error" data-error-for="start"></small></div>
+            <div class="form-field"><label for="event-end">End</label><input id="event-end" name="end" type="datetime-local" aria-describedby="event-end-error"><small id="event-end-error" class="field-error" data-error-for="end"></small></div>
+            <div class="form-field"><label for="event-priority">Priority (Flexible events only)</label><select id="event-priority" name="priority" aria-describedby="event-priority-error"><option value="">Select priority</option><option value="1">Urgent</option><option value="2">High</option><option value="3">Medium</option><option value="4">Low</option></select><small id="event-priority-error" class="field-error" data-error-for="priority"></small></div>
+            <fieldset id="recurrence-settings">
+              <legend>Repeat</legend>
+              <div class="form-field"><label for="event-repeat">Repeat</label><select id="event-repeat" name="repeat"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="custom">Custom</option></select></div>
+              <div id="recurrence-options" hidden>
+                <div class="form-field"><label for="repeat-interval">Repeat every</label><input id="repeat-interval" type="number" min="1" max="999" step="1" value="1"></div>
+                <div class="form-field"><label for="repeat-unit">Unit</label><select id="repeat-unit"><option value="daily">Days</option><option value="weekly">Weeks</option><option value="monthly">Months</option><option value="yearly">Years</option></select></div>
+                <fieldset id="repeat-weekdays" hidden><legend>Repeat on</legend>
+                  <label for="repeat-weekday-1"><input id="repeat-weekday-1" type="checkbox" value="1"> Mon</label>
+                  <label for="repeat-weekday-2"><input id="repeat-weekday-2" type="checkbox" value="2"> Tue</label>
+                  <label for="repeat-weekday-3"><input id="repeat-weekday-3" type="checkbox" value="3"> Wed</label>
+                  <label for="repeat-weekday-4"><input id="repeat-weekday-4" type="checkbox" value="4"> Thu</label>
+                  <label for="repeat-weekday-5"><input id="repeat-weekday-5" type="checkbox" value="5"> Fri</label>
+                  <label for="repeat-weekday-6"><input id="repeat-weekday-6" type="checkbox" value="6"> Sat</label>
+                  <label for="repeat-weekday-7"><input id="repeat-weekday-7" type="checkbox" value="7"> Sun</label>
+                </fieldset>
+                <div class="form-field"><label for="repeat-end-type">Ends</label><select id="repeat-end-type"><option value="never">Never</option><option value="until">On date</option><option value="count">After occurrences</option></select></div>
+                <div class="form-field" id="repeat-until-field" hidden><label for="repeat-until">End date</label><input id="repeat-until" type="date"></div>
+                <div class="form-field" id="repeat-count-field" hidden><label for="repeat-count">Occurrences</label><input id="repeat-count" type="number" min="1" step="1" value="10"></div>
+              </div>
             </fieldset>
-
-            <div class="form-field">
-              <label for="repeat-end-type">Ends</label>
-
-              <select id="repeat-end-type">
-                <option value="never">Never</option>
-                <option value="until">On date</option>
-                <option value="count">After occurrences</option>
-              </select>
-            </div>
-
-            <div
-              class="form-field"
-              id="repeat-until-field"
-              hidden
-            >
-              <label for="repeat-until">End date</label>
-              <input id="repeat-until" type="date">
-            </div>
-
-            <div
-              class="form-field"
-              id="repeat-count-field"
-              hidden
-            >
-              <label for="repeat-count">Occurrences</label>
-
-              <input
-                id="repeat-count"
-                type="number"
-                min="1"
-                step="1"
-                value="10"
-              >
-            </div>
-          </div>
-        </fieldset>
-
-        <p
-          id="recurrence-error"
-          class="field-error"
-          aria-live="polite"
-        ></p>
-
-        <button id="event-submit-button" type="submit">
-          Add Event
-        </button>
-
-        <button
-          id="cancel-event-edit-button"
-          type="button"
-          hidden
-        >
-          Cancel Edit
-        </button>
-      </form>
-
-      <section aria-labelledby="event-list-heading">
-        <h3 id="event-list-heading">My Events</h3>
-        <div id="event-list" aria-live="polite"></div>
-      </section>
-
-      <section aria-labelledby="occurrences-heading">
-        <h3 id="occurrences-heading">
-          Upcoming Recurring Events
-        </h3>
-
-        <div id="occurrence-list"></div>
-      </section>
+            <p id="recurrence-error" class="field-error" aria-live="polite"></p>
+            <div class="form-actions"><button id="event-submit-button" type="submit">Add Event</button><button id="cancel-event-edit-button" type="button" hidden>Cancel Edit</button></div>
+          </form>
+        </div>
+        <div class="so-panel">
+          <section aria-labelledby="event-list-heading"><h3 id="event-list-heading">My Events</h3><div id="event-list" aria-live="polite"></div></section>
+          <section aria-labelledby="occurrences-heading" class="occurrences-panel"><h3 id="occurrences-heading">Upcoming Recurring Events</h3><div id="occurrence-list"></div></section>
+        </div>
+      </div>
       <dialog id="occurrence-edit-dialog">
-  <form id="occurrence-edit-form">
-    <h3>Edit Recurring Event</h3>
-
-    <div class="form-field">
-      <label for="occurrence-edit-title">Title</label>
-      <input
-        type="text"
-        id="occurrence-edit-title"
-        required
-        maxlength="120"
-      >
-    </div>
-
-    <div class="form-field">
-      <label for="occurrence-edit-start">Start</label>
-      <input
-        type="datetime-local"
-        id="occurrence-edit-start"
-        required
-      >
-    </div>
-
-    <div class="form-field">
-      <label for="occurrence-edit-end">End</label>
-      <input
-        type="datetime-local"
-        id="occurrence-edit-end"
-        required
-      >
-    </div>
-
-    <p id="occurrence-edit-error" aria-live="polite"></p>
-
-    <div class="event-actions">
-      <button type="button" id="occurrence-edit-cancel">
-        Cancel
-      </button>
-
-      <button type="submit">
-        Save Changes
-      </button>
-    </div>
-  </form>
-</dialog>
-      <dialog id="occurrence-dialog">
-        <form method="dialog">
-          <h3>Recurring Event</h3>
-
-          <p>Apply changes to:</p>
-
-          <label for="occurrence-scope-single">
-            <input
-              type="radio"
-              id="occurrence-scope-single"
-              name="occurrence-scope"
-              value="single"
-              checked
-            >
-            This event
-          </label>
-
-          <label for="occurrence-scope-following">
-            <input
-              type="radio"
-              id="occurrence-scope-following"
-              name="occurrence-scope"
-              value="following"
-            >
-            This and following events
-          </label>
-
-          <label for="occurrence-scope-all">
-            <input
-              type="radio"
-              id="occurrence-scope-all"
-              name="occurrence-scope"
-              value="all"
-            >
-            All events
-          </label>
-
-          <div class="event-actions">
-            <button type="submit" value="cancel">
-              Cancel
-            </button>
-
-            <button type="submit" value="confirm">
-              Confirm
-            </button>
-          </div>
+        <form id="occurrence-edit-form">
+          <h3>Edit Recurring Event</h3>
+          <div class="form-field"><label for="occurrence-edit-title">Title</label><input id="occurrence-edit-title" type="text" maxlength="120" required></div>
+          <div class="form-field"><label for="occurrence-edit-start">Start</label><input id="occurrence-edit-start" type="datetime-local" required></div>
+          <div class="form-field"><label for="occurrence-edit-end">End</label><input id="occurrence-edit-end" type="datetime-local" required></div>
+          <p id="occurrence-edit-error" aria-live="polite"></p>
+          <div class="event-actions"><button type="button" id="occurrence-edit-cancel">Cancel</button><button type="submit">Save Changes</button></div>
         </form>
       </dialog>
-
-      <p id="status-message" aria-live="polite"></p>
+      <dialog id="occurrence-dialog">
+        <form method="dialog"><h3>Recurring Event</h3><p>Apply changes to:</p>
+          <label for="occurrence-scope-single"><input type="radio" id="occurrence-scope-single" name="occurrence-scope" value="single" checked> This event</label>
+          <label for="occurrence-scope-following"><input type="radio" id="occurrence-scope-following" name="occurrence-scope" value="following"> This and following events</label>
+          <label for="occurrence-scope-all"><input type="radio" id="occurrence-scope-all" name="occurrence-scope" value="all"> All events</label>
+          <div class="event-actions"><button type="submit" value="cancel">Cancel</button><button type="submit" value="confirm">Confirm</button></div>
+        </form>
+      </dialog>
     </section>
 
-    <section id="backup-section">
-      <h2>Data Backup</h2>
-
-      <p>Export or import your Semester OS Lite data.</p>
-
-      <button type="button" id="export-data-button">
-        Export Data
-      </button>
-
-      <label for="import-data-file">
-        Import Backup
-      </label>
-
-      <input
-        type="file"
-        id="import-data-file"
-        accept=".json,application/json"
-      >
-
-      <p id="backup-status" aria-live="polite"></p>
+    <!-- SMART PLANNER -->
+    <section class="so-view" id="smart-planner-section" aria-labelledby="planner-page-title" hidden>
+      <h2 id="planner-page-title">Smart Planner</h2>
+      <p class="so-page-description">Automatically schedule tasks around priorities, deadlines, and available hours.</p>
+      <div class="so-panel planner-main-panel">
+        <div class="panel-subhead"><h3>Planning actions</h3><span>Preview before saving</span></div>
+        <div class="planner-controls"><button type="button" id="generate-plan-button">Generate Plan</button><button type="button" id="save-plan-button" disabled>Save Plan</button><button type="button" id="clear-plan-button">Clear Plan</button></div>
+        <div class="replan-controls"><button type="button" id="replan-button">Replan Schedule</button><button type="button" id="apply-replan-button" disabled>Apply Changes</button><button type="button" id="cancel-replan-button" disabled>Cancel</button></div>
+        <p id="planner-status" aria-live="polite"></p><p id="planner-summary" aria-live="polite"></p>
+        <div id="replan-preview" aria-live="polite"></div>
+      </div>
+      <div class="so-two-columns planner-grid">
+        <div class="so-panel"><h3>Suggested Schedule</h3><div id="planner-block-list"></div></div>
+        <div class="so-panel"><h3>Unscheduled Tasks</h3><div id="planner-unscheduled-list"></div></div>
+      </div>
+      <div class="so-panel saved-block-panel"><h3>Saved Blocks</h3><div id="saved-block-controls"></div></div>
     </section>
 
-    <section id="settings-section">
-      <h2>Settings</h2>
-
-      <form id="settings-form">
-        <div class="form-field">
-          <label for="working-start">Working Start</label>
-          <input type="time" id="working-start" required>
+    <!-- GOOGLE CALENDAR -->
+    <section class="so-view" id="google-calendar-section" aria-labelledby="google-page-title" hidden>
+      <h2 id="google-page-title">Google Calendar</h2>
+      <p class="so-page-description">Connect your account to import and export calendar events.</p>
+      <div class="so-panel">
+        <h3>Google Account</h3>
+        <div class="google-calendar-actions"><button type="button" id="google-connect" disabled>Connect Google Calendar</button><button type="button" id="google-disconnect" hidden>Disconnect</button></div>
+        <p id="google-auth-status" role="status">Initializing Google authentication...</p>
+      </div>
+      <div class="so-two-columns integrations-grid">
+        <div id="google-import-panel" class="so-panel">
+          <h3>Import Google Calendar Events</h3>
+          <button type="button" id="google-import-load-calendars">Load My Calendars</button>
+          <div class="google-import-controls"><label for="google-import-calendar">Calendar<select id="google-import-calendar" disabled></select></label><label for="google-import-period">Period<select id="google-import-period"><option value="7">Next 7 days</option><option value="30" selected>Next 30 days</option><option value="custom">Custom dates</option></select></label></div>
+          <div class="google-import-controls" id="google-import-custom-dates" hidden><label for="google-import-from">From<input id="google-import-from" type="date"></label><label for="google-import-to">To<input id="google-import-to" type="date"></label></div>
+          <button type="button" id="google-import-fetch-events" disabled>Load Events</button><p id="google-import-status" role="status"></p>
+          <div id="google-import-preview" hidden>
+            <h3>Import Preview</h3><label for="google-import-select-all" class="google-import-select-all"><input type="checkbox" id="google-import-select-all" checked> Select All</label>
+            <div class="google-import-bulk"><label for="google-import-bulk-type">Type for selected events<select id="google-import-bulk-type"><option value="fixed">Fixed</option><option value="flexible">Flexible</option></select></label><label for="google-import-bulk-priority">Priority<select id="google-import-bulk-priority"><option value="1">Urgent</option><option value="2">High</option><option value="3" selected>Medium</option><option value="4">Low</option></select></label><button type="button" id="google-import-apply-bulk">Apply to Selected</button></div>
+            <div id="google-import-list"></div><div class="google-import-actions"><button type="button" id="google-import-confirm">Import Selected Events</button><button type="button" id="google-import-cancel">Cancel</button></div>
+          </div>
         </div>
-
-        <div class="form-field">
-          <label for="working-end">Working End</label>
-          <input type="time" id="working-end" required>
+        <div id="google-export-panel" class="so-panel">
+          <h3>Export to Google Calendar</h3><p>Select local events and send them to your Google Calendar.</p>
+          <button type="button" id="google-export-load-calendars">Load Destination Calendars</button>
+          <div class="google-export-controls"><label for="google-export-calendar">Destination Calendar</label><select id="google-export-calendar" disabled></select><label for="google-export-period">Period</label><select id="google-export-period"><option value="7">Next 7 days</option><option value="30" selected>Next 30 days</option><option value="custom">Custom dates</option></select></div>
+          <div class="google-export-dates" id="google-export-custom-dates" hidden><label for="google-export-from">From</label><input type="date" id="google-export-from"><label for="google-export-to">To</label><input type="date" id="google-export-to"></div>
+          <label for="google-export-include-study" class="google-export-study-toggle"><input type="checkbox" id="google-export-include-study"> Include study blocks</label>
+          <button type="button" id="google-export-preview-button" disabled>Preview Export</button><p id="google-export-status" role="status"></p>
+          <div id="google-export-preview" hidden><h4>Review Events</h4><div id="google-export-items"></div><div class="google-export-actions"><button type="button" id="google-export-send">Send Selected Events</button><button type="button" id="google-export-cancel">Cancel</button></div></div>
         </div>
-
-        <div class="form-field">
-          <label for="preferred-start">Preferred Start</label>
-          <input type="time" id="preferred-start" required>
-        </div>
-
-        <div class="form-field">
-          <label for="preferred-end">Preferred End</label>
-          <input type="time" id="preferred-end" required>
-        </div>
-
-        <div class="form-field">
-          <label for="study-block">
-            Study Block (minutes)
-          </label>
-
-          <input
-            type="number"
-            id="study-block"
-            min="1"
-            required
-          >
-        </div>
-
-        <div class="form-field">
-          <label for="break-minutes">Break (minutes)</label>
-
-          <input
-            type="number"
-            id="break-minutes"
-            min="0"
-            required
-          >
-        </div>
-
-        <div class="form-field">
-          <label for="daily-buffer">
-            Daily Buffer (minutes)
-          </label>
-
-          <input
-            type="number"
-            id="daily-buffer"
-            min="0"
-            required
-          >
-        </div>
-
-        <button type="submit">Save Settings</button>
-
-        <button type="button" id="reset-settings">
-          Reset to Default
-        </button>
-
-        <p id="settings-status" aria-live="polite"></p>
-      </form>
-
-<div class="settings-danger-zone">
-  <h3>Danger Zone</h3>
-
-  <p>
-    Permanently remove all calendar events and study blocks.
-    Tasks and settings will not be affected.
-  </p>
-
-  <button
-    type="button"
-    id="calendar-clear-all"
-    class="calendar-clear-button"
-  >
-    Clear Calendar
-  </button>
-
-  <p id="calendar-clear-status" role="status"></p>
-</div>
-
+      </div>
     </section>
 
-<section id="google-calendar-section">
-  <h2>Google Calendar</h2>
+    <!-- ICS / CSV IMPORT AND EXPORT -->
+    <section class="so-view" id="calendar-files-section" aria-labelledby="files-page-title" hidden>
+      <h2 id="files-page-title">Calendar Files</h2>
+      <p class="so-page-description">Transfer calendar events using ICS or CSV files.</p>
+      <div class="so-two-columns">
+        <div class="so-panel calendar-file-export">
+          <h3>Export Calendar</h3>
+          <div class="calendar-file-controls"><label for="calendar-file-format">File Format</label><select id="calendar-file-format"><option value="ics">ICS</option><option value="csv">CSV</option></select><label for="calendar-file-from">From</label><input type="date" id="calendar-file-from"><label for="calendar-file-to">To</label><input type="date" id="calendar-file-to"></div>
+          <button type="button" id="calendar-file-export">Export Calendar</button>
+        </div>
+        <div class="so-panel calendar-file-import">
+          <h3>Import Calendar</h3><label for="calendar-file-input">Choose ICS or CSV File</label><input type="file" id="calendar-file-input" accept=".ics,.csv,text/calendar,text/csv">
+          <p id="calendar-file-status" role="status"></p>
+          <div id="calendar-file-preview" hidden><h3>Import Preview</h3><label for="calendar-file-select-all" class="calendar-file-select-all"><input type="checkbox" id="calendar-file-select-all" checked> Select All</label><div id="calendar-file-preview-list"></div><div class="calendar-file-actions"><button type="button" id="calendar-file-import">Import Selected Events</button><button type="button" id="calendar-file-cancel">Cancel</button></div></div>
+        </div>
+      </div>
+    </section>
 
-  <p>Connect your Google account to import calendar events.</p>
-
-  <div class="google-calendar-actions">
-    <button id="google-connect" type="button" disabled>
-      Connect Google Calendar
-    </button>
-
-    <button id="google-disconnect" type="button" hidden>
-      Disconnect
-    </button>
-  </div>
-
-  <p id="google-auth-status" role="status">
-    Initializing Google authentication...
-  </p>
-
-<div id="google-import-panel">
-  <h3>Import Google Calendar Events</h3>
-
-  <button type="button" id="google-import-load-calendars">
-    Load My Calendars
-  </button>
-
-  <div class="google-import-controls">
-    <label for="google-import-calendar">
-      Calendar
-      <select id="google-import-calendar" disabled></select>
-    </label>
-
-    <label for="google-import-period">
-      Period
-      <select id="google-import-period">
-        <option value="7">Next 7 days</option>
-        <option value="30" selected>Next 30 days</option>
-        <option value="custom">Custom dates</option>
-      </select>
-    </label>
-  </div>
-
-  <div id="google-import-custom-dates" class="google-import-controls" hidden>
-    <label for="google-import-from">
-      From
-      <input type="date" id="google-import-from">
-    </label>
-
-    <label for="google-import-to">
-      To
-      <input type="date" id="google-import-to">
-    </label>
-  </div>
-
-  <button type="button" id="google-import-fetch-events" disabled>
-    Load Events
-  </button>
-
-  <p id="google-import-status" role="status"></p>
-
-  <div id="google-import-preview" hidden>
-    <h3>Import Preview</h3>
-
-    <label for="google-import-select-all" class="google-import-select-all">
-      <input type="checkbox" id="google-import-select-all" checked>
-      Select All
-    </label>
-
-    <div class="google-import-bulk">
-      <label for="google-import-bulk-type">
-        Type for selected events
-        <select id="google-import-bulk-type">
-          <option value="fixed">Fixed</option>
-          <option value="flexible">Flexible</option>
-        </select>
-      </label>
-
-      <label for="google-import-bulk-priority">
-        Priority
-        <select id="google-import-bulk-priority">
-          <option value="1">Urgent</option>
-          <option value="2">High</option>
-          <option value="3" selected>Medium</option>
-          <option value="4">Low</option>
-        </select>
-      </label>
-
-      <button type="button" id="google-import-apply-bulk">
-        Apply to Selected
-      </button>
-    </div>
-
-    <div id="google-import-list"></div>
-
-    <div class="google-import-actions">
-      <button type="button" id="google-import-confirm">
-        Import Selected Events
-      </button>
-
-      <button type="button" id="google-import-cancel">
-        Cancel
-      </button>
-    </div>
-  </div>
-</div>
-
-<div id="google-export-panel">
-  <h3>Export to Google Calendar</h3>
-
-  <p>
-    Select local events and send them directly
-    to Google Calendar.
-  </p>
-
-  <button
-    type="button"
-    id="google-export-load-calendars"
-  >
-    Load Destination Calendars
-  </button>
-
-  <div class="google-export-controls">
-    <label for="google-export-calendar">
-      Destination Calendar
-    </label>
-
-    <select
-      id="google-export-calendar"
-      disabled
-    ></select>
-
-    <label for="google-export-period">
-      Period
-    </label>
-
-    <select id="google-export-period">
-      <option value="7">Next 7 days</option>
-      <option value="30" selected>Next 30 days</option>
-      <option value="custom">Custom dates</option>
-    </select>
-  </div>
-
-  <div
-    id="google-export-custom-dates"
-    class="google-export-dates"
-    hidden
-  >
-    <label for="google-export-from">From</label>
-    <input type="date" id="google-export-from">
-
-    <label for="google-export-to">To</label>
-    <input type="date" id="google-export-to">
-  </div>
-
-  <label for="google-export-include-study" class="google-export-study-toggle">
-    <input
-      type="checkbox"
-      id="google-export-include-study"
-    >
-    Include study blocks
-  </label>
-
-  <button
-    type="button"
-    id="google-export-preview-button"
-    disabled
-  >
-    Preview Export
-  </button>
-
-  <p id="google-export-status" role="status"></p>
-
-  <div id="google-export-preview" hidden>
-    <h4>Review Events</h4>
-
-    <div id="google-export-items"></div>
-
-    <div class="google-export-actions">
-      <button type="button" id="google-export-send">
-        Send Selected Events
-      </button>
-
-      <button type="button" id="google-export-cancel">
-        Cancel
-      </button>
-    </div>
-  </div>
-</div>
-
-
-</section>
-
+    <!-- SETTINGS / BACKUP / DANGER -->
+    <section class="so-view" id="settings-section" aria-labelledby="settings-page-title" hidden>
+      <h2 id="settings-page-title">Settings</h2>
+      <p class="so-page-description">Set the boundaries your planner should respect, and manage workspace data.</p>
+      <div class="so-settings-grid">
+        <div class="so-panel so-planning-panel">
+          <h3>Planning hours</h3>
+          <form id="settings-form">
+            <div class="form-field"><label for="working-start">Working Start</label><input type="time" id="working-start" required></div>
+            <div class="form-field"><label for="working-end">Working End</label><input type="time" id="working-end" required></div>
+            <div class="form-field"><label for="preferred-start">Preferred Start</label><input type="time" id="preferred-start" required></div>
+            <div class="form-field"><label for="preferred-end">Preferred End</label><input type="time" id="preferred-end" required></div>
+            <div class="form-field"><label for="study-block">Study Block (minutes)</label><input type="number" id="study-block" min="1" required></div>
+            <div class="form-field"><label for="break-minutes">Break (minutes)</label><input type="number" id="break-minutes" min="0" required></div>
+            <div class="form-field"><label for="daily-buffer">Daily Buffer (minutes)</label><input type="number" id="daily-buffer" min="0" required></div>
+            <div class="settings-form-actions"><button type="submit">Save Settings</button><button type="button" id="reset-settings">Reset to Default</button></div>
+            <p id="settings-status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="so-panel so-data-panel">
+          <h3>Workspace data</h3>
+          <section id="backup-section" aria-labelledby="backup-heading">
+            <h4 id="backup-heading">Data Backup</h4>
+            <p>Download a JSON backup to keep your tasks and schedule safe, or restore a saved backup.</p>
+            <button type="button" id="export-data-button">Export Data (JSON)</button>
+            <label for="import-data-file" class="backup-file-label">Import Backup</label>
+            <input type="file" id="import-data-file" accept=".json,application/json">
+            <p id="backup-status" aria-live="polite"></p>
+          </section>
+          <div class="settings-danger-zone"><h3>Danger Zone</h3><p>Remove all calendar events and study blocks. Tasks and settings will not be affected.</p><button type="button" class="calendar-clear-button" id="calendar-clear-all">Clear Calendar</button><p id="calendar-clear-status" role="status"></p></div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <footer>
-    <p>PED 379 — Web Programming</p>
-  </footer>
+  <!-- Used by task and event handlers; available from every section. -->
+  <p id="status-message" class="so-global-status" aria-live="polite"></p>
+  <div class="so-menu-overlay" id="so-menu-overlay" hidden></div>
+  <footer class="so-footer">Semester OS Lite · PED 379 — Web Programming</footer>
 </body>
 </html>
