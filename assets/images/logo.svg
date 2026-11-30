@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">Semester OS Lite</title>
+  <defs>
+    <linearGradient id="g" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="0.55" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#g)"/>
+  <!-- calendar body -->
+  <rect x="14" y="19" width="36" height="31" rx="7" fill="#fff" fill-opacity="0.95"/>
+  <rect x="14" y="19" width="36" height="9" rx="4.5" fill="#fff" fill-opacity="0.55"/>
+  <!-- binder rings -->
+  <rect x="22" y="13" width="4" height="10" rx="2" fill="#fff"/>
+  <rect x="38" y="13" width="4" height="10" rx="2" fill="#fff"/>
+  <!-- orbit arc + check: semester progress -->
+  <path d="M23 40.5l6 6 12-12" fill="none" stroke="#6D5AF0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
