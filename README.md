@@ -254,6 +254,9 @@ All AI-assisted suggestions were reviewed and adapted by the project members. Th
 
 **Add the exact AI tools used and describe the specific tasks for which each tool was used before submission.**
 
+## Design 
+https://www.figma.com/design/HNYLf8l0E0Qx7FwspNYDP0/Design?node-id=0-1&t=Qc6waQhqvW64X2ro-1
+
 ## Conclusion
 
 Semester OS Lite provides an integrated academic scheduling environment. By combining task tracking, event management, recurring schedules, automated study planning, weather information, calendar file exchange, and Google Calendar integration, the application helps students organize their academic responsibilities and manage their study time more effectively.
